@@ -1,0 +1,79 @@
+import QRCode from 'qrcode';
+import { findOrder } from '@/lib/orders';
+import { fail, json, readBody } from '@/lib/http';
+import { clientIp, rateLimit } from '@/lib/ratelimit';
+import { normalizeOrderNo, absoluteUrl } from '@/lib/util';
+import { alipayConfig, payConfig, wechatConfig } from '@/lib/pay/config';
+import { buildPagePayUrl } from '@/lib/pay/alipay';
+import { createNativeOrder } from '@/lib/pay/wechat';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * 发起支付。
+ * 返回三种之一：
+ *   { mode: 'alipay', url }        跳转支付宝收银台（电脑网站支付）
+ *   { mode: 'wechat', qr, codeUrl } 二维码（微信 Native 扫码支付）
+ *   { mode: 'demo' }               演示沙箱：前端调 /demo 确认
+ */
+export async function POST(req: Request, { params }: { params: { no: string } }) {
+  const ip = clientIp(req);
+  const limit = rateLimit(`pay:${ip}`, 30, 10 * 60 * 1000);
+  if (!limit.ok) return fail('操作太频繁了，稍后再试', 429);
+
+  const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
+  const order = await findOrder(orderNo);
+  if (!order) return fail('找不到这笔委托', 404);
+  if (order.status !== 'pending_payment') {
+    return fail('这笔委托已经付过款了', 409, { status: order.status });
+  }
+
+  const body = await readBody(req);
+  const provider = String(body.provider || 'alipay');
+  const config = payConfig();
+
+  if (provider === 'alipay' && config.alipay) {
+    const cfg = alipayConfig();
+    if (!cfg) return fail('支付宝参数不完整', 500);
+    const url = buildPagePayUrl({
+      appId: cfg.appId,
+      privateKey: cfg.privateKey,
+      gateway: cfg.gateway,
+      outTradeNo: order.orderNo,
+      amountCents: order.amount,
+      subject: `灯下寻书 · 寻书服务（${order.items.length} 本）`,
+      notifyUrl: absoluteUrl('/api/pay/alipay/notify'),
+      returnUrl: absoluteUrl(`/orders/${order.orderNo}?paid=1&from=alipay`),
+    });
+    return json({ mode: 'alipay', url });
+  }
+
+  if (provider === 'wechat' && config.wechat) {
+    const cfg = wechatConfig();
+    if (!cfg) return fail('微信支付参数不完整', 500);
+    try {
+      const { codeUrl } = await createNativeOrder(cfg, {
+        outTradeNo: order.orderNo,
+        description: `灯下寻书 寻书服务 ${order.items.length} 本`,
+        totalCents: order.amount,
+        notifyUrl: absoluteUrl('/api/pay/wechat/notify'),
+      });
+      const qr = await QRCode.toDataURL(codeUrl, {
+        errorCorrectionLevel: 'M',
+        margin: 1,
+        width: 560,
+        color: { dark: '#211C17ff', light: '#00000000' },
+      });
+      return json({ mode: 'wechat', qr, codeUrl });
+    } catch (error) {
+      console.error('[pay] 微信下单失败', error);
+      return fail('微信支付暂时不可用，可以换支付宝试试', 502);
+    }
+  }
+
+  if (config.demo) {
+    return json({ mode: 'demo' });
+  }
+
+  return fail('还没有配置可用的支付通道', 503);
+}
