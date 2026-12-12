@@ -90,6 +90,35 @@ npm run typecheck
 npm run build
 ```
 
+### 用 Docker 跑（和 CloudBase Run 用的是同一个镜像）
+
+```bash
+docker compose up -d --build     # 构建并后台启动 → http://127.0.0.1:3300
+docker compose logs -f           # 看日志
+docker compose ps                # 看状态（带 healthcheck）
+docker compose down              # 停掉；订单数据留在 volume 里
+```
+
+- 换端口：`HOST_PORT=8080 docker compose up -d`
+- 换后台令牌：`ADMIN_TOKEN=你的令牌 docker compose up -d`，或写进项目根目录的 `.env`（compose 会自动读）
+- 订单落在命名 volume `lamp-and-shelf_lamp-data`，容器重建、重启都不丢
+- **`NEXT_PUBLIC_*` 是构建期变量**（Twikoo 环境 ID、备案号会被打进前端产物），改了要带 `--build`；其余变量是运行期的，`docker compose up -d` 即生效
+- 目录名是中文时 compose 自己推不出项目名会直接报错，所以 `docker-compose.yml` 里显式写了 `name: lamp-and-shelf`
+- 不想用 compose 也行：
+
+```bash
+docker build -t lamp-and-shelf .
+docker run -d -p 3300:3000 --name lamp-and-shelf \
+  -e PUBLIC_BASE_URL=http://127.0.0.1:3300 \
+  -e ADMIN_TOKEN=换掉我 \
+  -e ORDER_STORE=file -e ORDER_DATA_DIR=/data \
+  -e PAYMENT_DEMO=true \
+  -v lamp-and-shelf-data:/data \
+  lamp-and-shelf
+```
+
+> 这个镜像就是 CloudBase Run 用的那一个，本地验完可以直接推上去。在 Apple Silicon 上给云托管构建时记得加 `--platform linux/amd64`。
+
 ---
 
 ## 计价规则
@@ -181,12 +210,7 @@ Next.js 有服务端（API 路由、支付回调），所以走 **CloudBase Run�
      （它是可选依赖，代码用动态 import 包着，不装也能构建，只会在真正用到时报错提示你装）
 4. 部署完成后绑定自定义域名，并把 `PUBLIC_BASE_URL` 改成它。
 
-本地也可以直接用 Docker 验证同一个产物：
-
-```bash
-docker build -t lamp-and-shelf .
-docker run -p 3000:3000 --env-file .env.production lamp-and-shelf
-```
+本地已经用 Docker 验过同一个产物（见上面的「用 Docker 跑」一节），云托管上直接推这个镜像即可；在 Apple Silicon 上构建给云端的镜像时加 `--platform linux/amd64`。
 
 > 想走「静态托管 + 云函数」的话也能做，但要自己把每个 API 路由改写成云函数，改造量不小；容器方案能保留全部代码，推荐用它。
 

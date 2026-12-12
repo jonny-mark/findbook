@@ -1,0 +1,73 @@
+# ─────────────────────────────────────────────
+# 灯下寻书 · docker compose
+#
+#   docker compose up -d --build     # 构建并后台启动
+#   docker compose logs -f           # 看日志
+#   docker compose down              # 停掉（订单数据留在 volume 里）
+#
+# 变量优先级：shell 环境 > 项目根目录的 .env > 下面这些默认值。
+# 本地试用可以什么都不配，直接 up —— 支付会走演示沙箱。
+# ─────────────────────────────────────────────
+
+# 显式给项目名：目录名是中文时，compose 默认推导出的项目名会是空的，命令会直接报错
+name: lamp-and-shelf
+
+services:
+  lamp-and-shelf:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # NEXT_PUBLIC_* 会被打进前端产物，只能在构建期给
+      args:
+        NEXT_PUBLIC_TWIKOO_ENV_ID: ${NEXT_PUBLIC_TWIKOO_ENV_ID:-}
+        NEXT_PUBLIC_TWIKOO_ENDPOINT: ${NEXT_PUBLIC_TWIKOO_ENDPOINT:-}
+        NEXT_PUBLIC_ICP: ${NEXT_PUBLIC_ICP:-}
+    image: lamp-and-shelf:local
+    container_name: lamp-and-shelf
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3300}:3000"
+    environment:
+      # 支付回调与跳转要用它，本地就是浏览器地址，线上换成正式域名
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:3300}
+      # 后台入口 /admin（不设置 = 后台关闭）
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-dev-token-please-change}
+      # 单机容器用文件存储，数据落在 volume 里；Vercel 上要换成 upstash
+      ORDER_STORE: ${ORDER_STORE:-file}
+      ORDER_DATA_DIR: /data
+      # 本地没有商户号时保留演示支付；接了真支付后设成 false
+      PAYMENT_DEMO: ${PAYMENT_DEMO:-true}
+      # 支付宝（三样齐了才启用）
+      ALIPAY_APP_ID: ${ALIPAY_APP_ID:-}
+      ALIPAY_PRIVATE_KEY: ${ALIPAY_PRIVATE_KEY:-}
+      ALIPAY_PUBLIC_KEY: ${ALIPAY_PUBLIC_KEY:-}
+      ALIPAY_GATEWAY: ${ALIPAY_GATEWAY:-https://openapi.alipay.com/gateway.do}
+      # 微信支付 APIv3
+      WECHAT_MCH_ID: ${WECHAT_MCH_ID:-}
+      WECHAT_APP_ID: ${WECHAT_APP_ID:-}
+      WECHAT_MCH_SERIAL_NO: ${WECHAT_MCH_SERIAL_NO:-}
+      WECHAT_MCH_PRIVATE_KEY: ${WECHAT_MCH_PRIVATE_KEY:-}
+      WECHAT_API_V3_KEY: ${WECHAT_API_V3_KEY:-}
+      WECHAT_PLATFORM_PUBLIC_KEY: ${WECHAT_PLATFORM_PUBLIC_KEY:-}
+      # 如果用 Upstash / CloudBase 存储，把对应变量补进来
+      UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL:-}
+      UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:-}
+      CLOUDBASE_ENV_ID: ${CLOUDBASE_ENV_ID:-}
+      CLOUDBASE_SECRET_ID: ${CLOUDBASE_SECRET_ID:-}
+      CLOUDBASE_SECRET_KEY: ${CLOUDBASE_SECRET_KEY:-}
+    volumes:
+      # 订单数据：容器重建也不丢
+      - lamp-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  lamp-data:
