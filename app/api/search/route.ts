@@ -6,6 +6,8 @@ import { recordSearch } from '@/lib/history';
 import { userIdFromRequest } from '@/lib/user';
 
 export const dynamic = 'force-dynamic';
+// Vercel 函数超时：搜索/下载要联网，默认 10s 往往不够
+export const maxDuration = 60;
 
 /**
  * 初步搜索：不出钱、不排他，只把匹配到的书摆出来。

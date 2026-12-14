@@ -8,6 +8,8 @@ import { buildPagePayUrl } from '@/lib/pay/alipay';
 import { createNativeOrder } from '@/lib/pay/wechat';
 
 export const dynamic = 'force-dynamic';
+// Vercel 函数超时：搜索/下载要联网，默认 10s 往往不够
+export const maxDuration = 60;
 
 /**
  * 发起打赏支付：

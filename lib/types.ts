@@ -98,6 +98,8 @@ export interface HuntRecord {
   fileMime?: string;
   /** 给用户看的交付物名称 */
   fileLabel?: string;
+  /** 公版全本的来源（Vercel 这类无盘环境下载时按它重新取） */
+  source?: { iaId: string; name: string };
   download?: {
     token: string;
     issuedAt: string;

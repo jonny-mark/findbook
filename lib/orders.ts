@@ -188,6 +188,7 @@ export async function resolveHunt(order: Order): Promise<Order> {
       draft.hunt.fileKind = deliverable.kind;
       draft.hunt.fileMime = deliverable.mime;
       draft.hunt.fileLabel = deliverable.label;
+      draft.hunt.source = deliverable.source;
       draft.hunt.download = {
         token: signDownloadToken(draft.orderNo, expiresAt.getTime()),
         issuedAt: issuedAt.toISOString(),

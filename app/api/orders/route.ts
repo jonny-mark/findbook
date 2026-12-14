@@ -6,6 +6,8 @@ import { clientIp, rateLimit } from '@/lib/ratelimit';
 import { fail, json, readBody } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
+// Vercel 函数超时：搜索/下载要联网，默认 10s 往往不够
+export const maxDuration = 60;
 
 /** 我的搜索记录：只返回近三个月、且属于当前浏览器的那几笔 */
 export async function GET(req: Request) {

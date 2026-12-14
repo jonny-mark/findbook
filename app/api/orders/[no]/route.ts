@@ -4,6 +4,8 @@ import { normalizeOrderNo } from '@/lib/util';
 import { clientIp, rateLimit } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
+// Vercel 函数超时：搜索/下载要联网，默认 10s 往往不够
+export const maxDuration = 60;
 
 /** 搜索状态（会顺手把到点的猎物结算掉），供记录页轮询 */
 export async function GET(req: Request, { params }: { params: { no: string } }) {

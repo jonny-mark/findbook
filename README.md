@@ -249,36 +249,62 @@ NEXT_PUBLIC_TWIKOO_ENV_ID=你的云开发环境ID
 
 ## 部署：Vercel
 
-1. 推到 Git 仓库 → Vercel 导入（框架自动识别 Next.js）
-2. 环境变量至少配这几项：
+**先跑一遍自检**（它会直接告诉你哪一项没配好）：
+
+```bash
+npm run preflight
+```
+
+### 步骤
+
+1. **代码进仓库**：`git remote add origin <你的仓库> && git push -u origin main`
+2. **建 Upstash Redis**（Vercel 没有持久磁盘，订单必须放外面）：
+   - Vercel 控制台 → Storage → Create → Upstash Redis（或去 upstash.com 建库）
+   - 拿到 `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`
+3. **Vercel 导入仓库**（框架自动识别 Next.js）
+4. **配环境变量**（Production + Preview 都填）：
 
 ```ini
 PUBLIC_BASE_URL=https://你的域名
 ORDER_STORE=upstash
 UPSTASH_REDIS_REST_URL=...
 UPSTASH_REDIS_REST_TOKEN=...
-ADMIN_USERNAME=...
-ADMIN_PASSWORD=...
-APP_SECRET=随机串
-DOWNLOAD_SECRET=随机串
+ADMIN_USERNAME=换成你的
+ADMIN_PASSWORD=换成随机串
+APP_SECRET=32位以上随机串
+DOWNLOAD_SECRET=32位以上随机串
 HUNT_TIME_SCALE=1
+HUNT_SUCCESS_RATE=0.88
 NEXT_PUBLIC_TWIKOO_ENV_ID=...
+# 支付密钥填后台，或在这里填 ALIPAY_* / WECHAT_*
 ```
 
-3. 部署后打开 `/api/health` 确认 `store` 与 `payment.mode`
+5. **部署 → 绑域名 → 回来改 `PUBLIC_BASE_URL` 成正式域名**
+6. 打开 `https://域名/api/health`：`store` 应为 `upstash`，`payment.mode` 应为 `live` 或 `demo`
+7. 再跑一遍 `npm run preflight`（在 CI 或本地带同样的变量跑），确认 0 个 ✗
 
-> ⚠️ Vercel 没有持久磁盘：`ORDER_STORE` 必须是 `upstash`（或 `cloudbase`）。忘了配会退回 `/tmp`，实例回收即丢单。
-> 另外 Vercel 的函数仍然是单机文件系统，**交付文件也会丢**——所以生产环境请让 `ORDER_DATA_DIR` 指向挂载存储，或者把档案生成改成写对象存储（`lib/delivery.ts` 里 `produceDeliverable` 是唯一改动点）。
+### Vercel 上的几个特殊处理（代码里已经做好）
+
+| 问题 | 处理 |
+| --- | --- |
+| 没有持久磁盘 | 订单走 `ORDER_STORE=upstash`；`ORDER_STORE` 不是 upstash 时自检直接报错 |
+| 交付物写不进磁盘 | 检测到 `VERCEL` 后**不落盘**：公有领域全本在下载时按 `hunt.source.iaId` 从 Internet Archive 现取并代理给用户（用户仍只看到我们的链接）；《寻书档案》现生成。`lib/delivery.ts` 的 `isDiskless()` |
+| 函数默认 10s 超时 | 联网路由（`/api/search`、`/api/download/...`、`/api/orders/...`、`/api/pay/...`）都设了 `maxDuration = 60` |
+| 公版 EPUB 几 MB | 走 Node 运行时，`Response` 直接回 Buffer；实测 3.36MB EPUB 正常 |
+
+> 想让交付物在 Vercel 上也「落盘」：换的对象存储接 `lib/delivery.ts` 的 `produceDeliverable` / `readDeliverable` 两处即可。
 
 ---
 
 ## 部署：CloudBase / 容器
 
-`Dockerfile` 是多阶段构建（standalone 产物 + 非 root + HEALTHCHECK），本地验完可直接推到 CloudBase Run（云托管）：
+`Dockerfile` 是多阶段构建（standalone 产物 + 非 root + HEALTHCHECK），本地验完可直接推到 CloudBase Run（云托管）。
+容器有持久卷，**交付物可以真的落盘**（公版 EPUB 会写到 `/data/files`，比 Vercel 更完整）。
 
-1. CloudBase 控制台 → 云托管 → 新建服务 → 代码仓库或本地目录
+1. CloudBase 控制台 → 云托管 → 新建服务 → 代码仓库或本地目录（用仓库自带 Dockerfile）
 2. 端口 `3000`，健康检查 `/api/health`
-3. 环境变量同上，但存储用 CloudBase：
+3. 挂载一个有写权限的卷到 `/data`（`ORDER_DATA_DIR=/data` 是镜像默认值）
+4. 环境变量同上，但存储用 CloudBase：
 
 ```ini
 ORDER_STORE=cloudbase

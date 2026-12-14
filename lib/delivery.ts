@@ -253,6 +253,12 @@ export interface DeliverableInfo {
   kind: 'public-domain' | 'dossier' | 'own-file';
   mime: string;
   label: string;
+  source?: { iaId: string; name: string };
+}
+
+/** Vercel 之类没有持久磁盘的环境：不落盘，下载时按来源现取 */
+function isDiskless(): boolean {
+  return Boolean(process.env.VERCEL) || process.env.DISK_DELIVERY === 'off';
 }
 
 /**
@@ -286,20 +292,25 @@ export async function produceDeliverable(order: Order): Promise<DeliverableInfo>
       if (!file) continue;
       const ext = path.extname(file.fileName) || '.txt';
       const fileName = `${order.orderNo}-${randomBytes(3).toString('hex')}${ext}`;
-      await fs.writeFile(path.join(filesDir(), fileName), file.buffer);
+      if (!isDiskless()) {
+        await fs.writeFile(path.join(filesDir(), fileName), file.buffer);
+      }
       return {
         fileName,
         bytes: file.buffer.byteLength,
         kind: 'public-domain',
         mime: file.mime,
         label: file.label,
+        source: { iaId, name: file.fileName },
       };
     }
   }
 
   const html = buildDossierHtml(order);
   const fileName = `${order.orderNo}-dossier.html`;
-  await fs.writeFile(path.join(filesDir(), fileName), html, 'utf8');
+  if (!isDiskless()) {
+    await fs.writeFile(path.join(filesDir(), fileName), html, 'utf8');
+  }
   return {
     fileName,
     bytes: Buffer.byteLength(html, 'utf8'),
@@ -309,13 +320,31 @@ export async function produceDeliverable(order: Order): Promise<DeliverableInfo>
   };
 }
 
-export async function readDeliverable(fileName: string): Promise<Buffer | null> {
+export async function readDeliverable(
+  fileName: string,
+  fallback?: { order: Order },
+): Promise<Buffer | null> {
   const safe = path.basename(fileName);
   try {
     return await fs.readFile(path.join(filesDir(), safe));
   } catch {
-    return null;
+    /* 盘上没有：下面按来源现取 */
   }
+
+  if (!fallback) return null;
+  const { order } = fallback;
+  const hunt = order.hunt;
+
+  if (hunt?.source?.iaId) {
+    const file = await fetchPublicDomainFile(hunt.source.iaId);
+    return file ? file.buffer : null;
+  }
+
+  if (hunt?.fileKind === 'dossier') {
+    return Buffer.from(buildDossierHtml(order), 'utf8');
+  }
+
+  return null;
 }
 
 /** 文件保留 7 天后删除（在交付与下载时顺带清理，不需要定时任务） */

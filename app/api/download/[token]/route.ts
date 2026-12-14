@@ -4,6 +4,8 @@ import { normalizeOrderNo } from '@/lib/util';
 import { text } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
+// Vercel 函数超时：搜索/下载要联网，默认 10s 往往不够
+export const maxDuration = 60;
 
 /**
  * 猎物下载：签名令牌 + 24 小时有效期。
@@ -29,7 +31,7 @@ export async function GET(_req: Request, { params }: { params: { token: string }
     return text('下载令牌与搜索记录不一致。', 403);
   }
 
-  const file = await readDeliverable(order.hunt.fileName);
+  const file = await readDeliverable(order.hunt.fileName, { order });
   if (!file) {
     return text('文件已经在服务器上保留到期并清理了（保留 7 天）。可以联系猎户重新交付。', 410);
   }
