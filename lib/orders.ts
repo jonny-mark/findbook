@@ -185,6 +185,9 @@ export async function resolveHunt(order: Order): Promise<Order> {
       draft.hunt.outcome = 'found';
       draft.hunt.fileName = deliverable.fileName;
       draft.hunt.fileBytes = deliverable.bytes;
+      draft.hunt.fileKind = deliverable.kind;
+      draft.hunt.fileMime = deliverable.mime;
+      draft.hunt.fileLabel = deliverable.label;
       draft.hunt.download = {
         token: signDownloadToken(draft.orderNo, expiresAt.getTime()),
         issuedAt: issuedAt.toISOString(),
@@ -460,6 +463,8 @@ export function publicOrderView(order: Order) {
           downloadExpiresAt: order.hunt.download?.expiresAt,
           downloadToken: order.hunt.download?.token,
           fileBytes: order.hunt.fileBytes,
+          fileKind: order.hunt.fileKind,
+          fileLabel: order.hunt.fileLabel,
         }
       : null,
     payment: order.payment ? { provider: order.payment.provider, paidAt: order.payment.paidAt } : null,

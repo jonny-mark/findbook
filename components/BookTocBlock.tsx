@@ -49,13 +49,7 @@ export function BookTocBlock({
       {/* 1. 真扫描件 */}
       {scan ? (
         <div className="mt-2.5">
-          <a
-            href={scan.readerUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="block overflow-hidden rounded-sm border border-line bg-paper-soft/60"
-            title="在 Internet Archive 里翻这一页"
-          >
+          <div className="block overflow-hidden rounded-sm border border-line bg-paper-soft/60">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={scan.imageUrl}
@@ -64,19 +58,14 @@ export function BookTocBlock({
               decoding="async"
               className="block h-[420px] w-full object-cover object-[center_26%]"
             />
-          </a>
+          </div>
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-[9.5px] tracking-[0.14em] text-ink-faint">
-              扫描件第 {scan.page} 页 · 上为页面顶部，点开看整页
+              扫描件第 {scan.page} 页 · 上为页面顶部
             </span>
-            <a
-              href={scan.readerUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-faint underline decoration-line underline-offset-4 transition-colors hover:text-brass-dark"
-            >
-              在扫描件里翻 ↗
-            </a>
+            <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-ink-faint">
+              完整页面随猎物一起交付
+            </span>
           </div>
         </div>
       ) : null}

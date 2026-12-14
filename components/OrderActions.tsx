@@ -17,11 +17,13 @@ export function OrderActions({
   status,
   downloadToken,
   downloadExpiresAt,
+  fileLabel,
 }: {
   orderNo: string;
   status: OrderStatus;
   downloadToken?: string;
   downloadExpiresAt?: string;
+  fileLabel?: string;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<'idle' | 'give-up' | 'after-sales'>('idle');
@@ -120,7 +122,7 @@ export function OrderActions({
               className="btn btn-primary mt-4 w-full !py-3.5"
               download
             >
-              下载《寻书档案》
+              下载猎物{fileLabel ? `（${fileLabel}）` : ''}
               <ArrowRight className="h-4 w-4" />
             </a>
           ) : (

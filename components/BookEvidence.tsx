@@ -17,9 +17,6 @@ export function BookEvidence({ book }: { book: BookMeta }) {
   const yearSpan =
     years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : years[0];
   const access = book.ebookAccess ? ACCESS_LABEL[book.ebookAccess] : undefined;
-  const workId = book.key.startsWith('openlibrary:') ? book.key.split(':')[1] : '';
-  const editionsUrl = workId ? `https://openlibrary.org/works/${workId}/editions` : undefined;
-  const iaId = book.iaIds?.[0];
 
   const facts: { label: string; value: string }[] = [];
   if (book.editionCount && book.editionCount > 1) {
@@ -38,7 +35,7 @@ export function BookEvidence({ book }: { book: BookMeta }) {
     facts.push({ label: '主题', value: book.categories.slice(0, 4).join(' · ') });
   }
 
-  if (!facts.length && !access && !editionsUrl && !iaId) return null;
+  if (!facts.length && !access) return null;
 
   return (
     <div className="mt-3 rounded-sm border border-line/80 bg-paper-soft/40 px-4 py-3">
@@ -62,30 +59,6 @@ export function BookEvidence({ book }: { book: BookMeta }) {
         </dl>
       ) : null}
 
-      {editionsUrl || iaId ? (
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          {editionsUrl ? (
-            <a
-              href={editionsUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-faint underline decoration-line underline-offset-4 transition-colors hover:text-brass-dark"
-            >
-              看全部版本与封面 ↗
-            </a>
-          ) : null}
-          {iaId ? (
-            <a
-              href={`https://archive.org/details/${iaId}`}
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-faint underline decoration-line underline-offset-4 transition-colors hover:text-brass-dark"
-            >
-              翻这版的内页（Internet Archive）↗
-            </a>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }

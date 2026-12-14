@@ -6,6 +6,7 @@ import { channelsFor } from './books';
 import { yuanLabel } from './money';
 import type { Order } from './types';
 import { absoluteUrl } from './util';
+import { fetchPublicDomainFile } from './publicDomain';
 import { TOC_LEVEL_ONE, tocPageNumbers } from './toc';
 
 const RETENTION_DAYS = Number(process.env.FILE_RETENTION_DAYS || 7);
@@ -249,24 +250,63 @@ async function findOwnFile(order: Order): Promise<string | null> {
 export interface DeliverableInfo {
   fileName: string;
   bytes: number;
+  kind: 'public-domain' | 'dossier' | 'own-file';
+  mime: string;
+  label: string;
 }
 
-/** 生成交付物并落盘，返回文件名 */
+/**
+ * 叼回来的猎物，优先级：
+ *   1. 运营方自有/已获授权的文件（DISTRIBUTION_MODE=own-files）
+ *   2. 公有领域全本（Internet Archive 明确 NOT_IN_COPYRIGHT 的条目）——真文件
+ *   3. 《寻书档案》：书目信息 + 合法获取渠道
+ * 第二档是唯一「真的给文件、且合法」的路径；其余书籍一律走档案，不碰盗版源。
+ */
 export async function produceDeliverable(order: Order): Promise<DeliverableInfo> {
   await fs.mkdir(filesDir(), { recursive: true });
+
   const own = await findOwnFile(order);
   if (own) {
     const buffer = await fs.readFile(own);
     const ext = path.extname(own);
     const fileName = `${order.orderNo}-${randomBytes(3).toString('hex')}${ext}`;
     await fs.writeFile(path.join(filesDir(), fileName), buffer);
-    return { fileName, bytes: buffer.byteLength };
+    return {
+      fileName,
+      bytes: buffer.byteLength,
+      kind: 'own-file',
+      mime: ext === '.epub' ? 'application/epub+zip' : ext === '.pdf' ? 'application/pdf' : 'application/octet-stream',
+      label: '全本文件',
+    };
+  }
+
+  if ((process.env.DISTRIBUTION_MODE || '').toLowerCase() !== 'dossier-only') {
+    for (const iaId of order.book.iaIds || []) {
+      const file = await fetchPublicDomainFile(iaId);
+      if (!file) continue;
+      const ext = path.extname(file.fileName) || '.txt';
+      const fileName = `${order.orderNo}-${randomBytes(3).toString('hex')}${ext}`;
+      await fs.writeFile(path.join(filesDir(), fileName), file.buffer);
+      return {
+        fileName,
+        bytes: file.buffer.byteLength,
+        kind: 'public-domain',
+        mime: file.mime,
+        label: file.label,
+      };
+    }
   }
 
   const html = buildDossierHtml(order);
   const fileName = `${order.orderNo}-dossier.html`;
   await fs.writeFile(path.join(filesDir(), fileName), html, 'utf8');
-  return { fileName, bytes: Buffer.byteLength(html, 'utf8') };
+  return {
+    fileName,
+    bytes: Buffer.byteLength(html, 'utf8'),
+    kind: 'dossier',
+    mime: 'text/html; charset=utf-8',
+    label: '寻书档案 · 书目信息与合法渠道',
+  };
 }
 
 export async function readDeliverable(fileName: string): Promise<Buffer | null> {

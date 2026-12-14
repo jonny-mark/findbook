@@ -4,6 +4,12 @@
 
 **打赏三档 = 三位伙计**：西班牙猎犬 ¥2.99（方圆 20km · 嗅觉 18 · 约 60 分钟）、响尾蛇 ¥3.99（方圆 40km · 嗅觉 38 · 约 10 分钟）、美洲猎豹 ¥4.99（方圆 100km · 嗅觉 58 · 约 3 分钟）。
 
+> **交付边界（这是这个项目最重要的一段）。**
+> 猎物的优先级是：① 运营方自有/已获授权的文件 → ② **公有领域全本（Internet Archive 上明确 `NOT_IN_COPYRIGHT` 的条目，下载真实 EPUB/TXT 交付）** → ③《寻书档案》（书目信息 + 合法获取渠道）。
+> 第 ② 档是**真的给文件**：动物把 EPUB（或纯文本）下载下来放进 `files/`，用户拿签名链接在 24 小时内下载，`content-type` 就是 `application/epub+zip`。
+> **z-library 及同类盗版源一律没有接入**，代码里没有任何抓取、转存、代理盗版文件的路径。这不是技术限制，是底线：一旦接上，「不传播受版权保护的电子书文件」这条就当场破产，站上那两份协议反而成为对自己不利的证据。
+> 需要更多真文件，只有两条合法路径：把有分发权的文件放进 `ORDER_DATA_DIR/own/`（`DISTRIBUTION_MODE=own-files`），或者扩展 `lib/publicDomain.ts` 去接更多公版库（Gutenberg、Standard Ebooks、中文公版库）。
+
 > **先说清楚交付的是什么。**
 > 初步搜索走的是**真实图书元数据源**（Google Books / Open Library / 内置馆藏库），拿到的是书名、作者、出版社、ISBN、目录——这些是公开信息。
 > 打赏之后动物叼回来的是一份《寻书档案》：书目信息 + 目录预览 + 这本书**合法获取的每一条路**（公版全文、图书馆馆藏、借阅、正版购买）。
@@ -158,6 +164,16 @@ docker compose down              # 搜索记录留在 volume 里
 4. **合法获取渠道**：公版全文（Project Gutenberg / Internet Archive / ctext）、国家图书馆馆藏检索、Open Library 借阅、豆瓣版本与书评
 5. 搜索编号、打赏金额、生成时间、售后入口
 
+交付物分三种（`hunt.fileKind`）：
+
+| 类型 | 触发条件 | 用户下载到的 |
+| --- | --- | --- |
+| `public-domain` | 书在 Internet Archive 且 `possible-copyright-status = NOT_IN_COPYRIGHT`、无 `access-restricted-item` | 真的 EPUB／纯文本全本（3MB 级的 epub，`application/epub+zip`） |
+| `own-file` | `DISTRIBUTION_MODE=own-files` 且 `own/` 下有文件 | 你自己放进去的文件 |
+| `dossier` | 其余情况 | 《寻书档案》HTML（书目 + 目录页 + 合法渠道） |
+
+想要只走档案、连公版文件也不给：`DISTRIBUTION_MODE=dossier-only`。
+
 存储与有效期：
 
 - 文件落在 `ORDER_DATA_DIR/files/`，文件名 `<搜索编号>-dossier.html`
@@ -309,6 +325,8 @@ Apple Silicon 上构建给云端的镜像：`docker build --platform linux/amd64
 | 配色与字体 | `tailwind.config.ts`、`app/globals.css` |
 
 **接真实数据源**：`lib/books.ts` 里 `searchBooks()` 是唯一的入口，已经接好 Google Books 与 Open Library，也支持再加一路（豆瓣、ISBNdb、自己的数据库）——归一化成 `BookMeta` 即可。
+
+**站内不长外链**：搜索结果与确认页里没有任何 `http(s)` 外链——目录页扫描件、版本信息都留在站内展示，合法获取渠道随付费后的《寻书档案》一起交付。这是产品选择，也避免了「用户一看链接就走了」。
 
 **目录长什么样**：不是一串标题，而是排成**书页**——居中的「目录」、双横线、条目用点线连到页码、纸纹与装订阴影，多条目时自动分两栏。
 这是**版式示意，不是原书扫描件**（我们没有、也不该拿原书扫描件）：页码由书名与条目序位算出，只为还原版式，页脚会如实标注「版式示意 · 非扫描件」。

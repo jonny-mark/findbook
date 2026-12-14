@@ -147,7 +147,9 @@ export default async function OrderDetailPage({ params }: { params: { no: string
             {delivered && order.hunt?.download ? (
               <div className="mt-5 rounded-sm border border-olive/25 bg-olive/[0.05] px-4 py-3.5">
                 <div className="text-[12.5px] font-semibold text-olive">
-                  下载链接有效期 {DELIVERY.downloadHours} 小时
+                  {order.hunt.fileKind === 'public-domain'
+                    ? '公有领域全本 · 可以直接保存'
+                    : '寻书档案 · 书目信息与合法渠道'}
                 </div>
                 <p className="mt-1.5 text-[11.5px] leading-[1.85] text-ink-mute">
                   {expired
@@ -156,7 +158,10 @@ export default async function OrderDetailPage({ params }: { params: { no: string
                 </p>
                 {order.hunt.fileBytes ? (
                   <p className="mt-1 font-mono text-[10px] tracking-[0.1em] text-ink-faint">
-                    {(order.hunt.fileBytes / 1024).toFixed(1)} KB
+                    {order.hunt.fileLabel || '交付物'} ·{' '}
+                    {order.hunt.fileBytes > 1024 * 1024
+                      ? `${(order.hunt.fileBytes / 1024 / 1024).toFixed(1)} MB`
+                      : `${(order.hunt.fileBytes / 1024).toFixed(1)} KB`}
                   </p>
                 ) : null}
               </div>
@@ -206,6 +211,7 @@ export default async function OrderDetailPage({ params }: { params: { no: string
             status={order.status}
             downloadToken={order.hunt?.download?.token}
             downloadExpiresAt={order.hunt?.download?.expiresAt}
+            fileLabel={order.hunt?.fileKind === 'public-domain' ? '公有领域全本' : undefined}
           />
 
           <div className="catalog rounded-sm px-6 pb-6 pt-7">

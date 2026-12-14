@@ -270,16 +270,6 @@ export function SearchClient() {
                       就是这本，去打赏
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
-                    {book.sourceUrl ? (
-                      <a
-                        href={book.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-ink-faint underline decoration-line underline-offset-4 transition-colors hover:text-brass-dark"
-                      >
-                        {hit.providerLabel} 原始记录 ↗
-                      </a>
-                    ) : null}
                   </div>
                 </article>
               );

@@ -34,15 +34,19 @@ export async function GET(_req: Request, { params }: { params: { token: string }
     return text('文件已经在服务器上保留到期并清理了（保留 7 天）。可以联系猎户重新交付。', 410);
   }
 
-  const isHtml = order.hunt.fileName.endsWith('.html');
-  const safeName = encodeURIComponent(
-    `寻书档案-${order.book.title.replace(/[\\/:*?"<>|]/g, '_')}.${isHtml ? 'html' : 'bin'}`,
-  );
+  const ext = order.hunt.fileName.split('.').pop() || 'bin';
+  const baseTitle = order.book.title.replace(/[\\/:*?"<>|]/g, '_');
+  const downloadName =
+    order.hunt.fileKind === 'public-domain'
+      ? `${baseTitle}.${ext}`
+      : `寻书档案-${baseTitle}.${ext}`;
+  const safeName = encodeURIComponent(downloadName);
+  const mime = order.hunt.fileMime || (ext === 'html' ? 'text/html; charset=utf-8' : 'application/octet-stream');
 
   return new Response(new Uint8Array(file), {
     status: 200,
     headers: {
-      'content-type': isHtml ? 'text/html; charset=utf-8' : 'application/octet-stream',
+      'content-type': mime,
       'content-disposition': `attachment; filename*=UTF-8''${safeName}`,
       'cache-control': 'no-store',
       'content-length': String(file.byteLength),

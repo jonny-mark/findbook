@@ -89,9 +89,15 @@ export interface HuntRecord {
   endsAt: string;
   resolvedAt?: string;
   outcome?: 'found' | 'failed';
-  /** 猎物（寻书档案）文件名，落在数据目录 files/ 下 */
+  /** 猎物文件名，落在数据目录 files/ 下 */
   fileName?: string;
   fileBytes?: number;
+  /** 猎物是什么：公版全本／寻书档案／运营方自有文件 */
+  fileKind?: 'public-domain' | 'dossier' | 'own-file';
+  /** 交付时的 MIME，下载时原样回给浏览器 */
+  fileMime?: string;
+  /** 给用户看的交付物名称 */
+  fileLabel?: string;
   download?: {
     token: string;
     issuedAt: string;
