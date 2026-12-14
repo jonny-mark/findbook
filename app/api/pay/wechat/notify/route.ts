@@ -1,16 +1,14 @@
 import { markOrderPaid } from '@/lib/orders';
 import { normalizeOrderNo } from '@/lib/util';
-import { wechatConfig } from '@/lib/pay/config';
+import { resolveWechat } from '@/lib/pay/config';
 import { verifyAndDecryptNotify } from '@/lib/pay/wechat';
 
 export const dynamic = 'force-dynamic';
 
-/** 微信支付 APIv3 回调。验签 + AES-256-GCM 解密后落库。 */
+/** 微信支付 APIv3 回调：验签 + AES-256-GCM 解密后落库 */
 export async function POST(req: Request) {
-  const cfg = wechatConfig();
-  if (!cfg) {
-    return Response.json({ code: 'FAIL', message: '微信支付未配置' }, { status: 503 });
-  }
+  const cfg = await resolveWechat();
+  if (!cfg) return Response.json({ code: 'FAIL', message: '微信支付未配置' }, { status: 503 });
 
   const rawBody = await req.text();
   const verification = verifyAndDecryptNotify(cfg, req.headers, rawBody);
@@ -36,7 +34,6 @@ export async function POST(req: Request) {
     return Response.json({ code: 'SUCCESS', message: '成功' });
   } catch (error) {
     console.error('[wechat] 落库失败', error);
-    // 返回 FAIL 让微信重试
     return Response.json({ code: 'FAIL', message: '处理失败' }, { status: 500 });
   }
 }

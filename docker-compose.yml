@@ -30,8 +30,19 @@ services:
     environment:
       # 支付回调与跳转要用它，本地就是浏览器地址，线上换成正式域名
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:3300}
-      # 后台入口 /admin（不设置 = 后台关闭）
-      ADMIN_TOKEN: ${ADMIN_TOKEN:-dev-token-please-change}
+      # 后台入口 /admin=jonny 的账号密码（上线前务必换掉）
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-jonny9}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-tyuinsadbhsf&nj}
+      # 会话与下载链接签名密钥，换成随机串
+      APP_SECRET: ${APP_SECRET:-change-me-app-secret}
+      DOWNLOAD_SECRET: ${DOWNLOAD_SECRET:-change-me-download-secret}
+      # 演示提速：1 = 真实用时；0.05 = 快 20 倍（60 分钟 → 3 分钟）
+      HUNT_TIME_SCALE: ${HUNT_TIME_SCALE:-0.05}
+      HUNT_SUCCESS_RATE: ${HUNT_SUCCESS_RATE:-0.92}
+      # 交付物：dossier（寻书档案）| own-files（自有分发权文件）
+      DISTRIBUTION_MODE: ${DISTRIBUTION_MODE:-dossier}
+      FILE_RETENTION_DAYS: ${FILE_RETENTION_DAYS:-7}
+      DOWNLOAD_TTL_HOURS: ${DOWNLOAD_TTL_HOURS:-24}
       # 单机容器用文件存储，数据落在 volume 里；Vercel 上要换成 upstash
       ORDER_STORE: ${ORDER_STORE:-file}
       ORDER_DATA_DIR: /data

@@ -409,6 +409,214 @@ textarea.field {
   opacity: 1;
   transform: none;
 }
+/* 更柔和的变体：模糊浮起 / 轻微缩放 / 纯淡入 */
+.reveal-blur {
+  filter: blur(10px);
+  transform: translateY(14px) scale(0.995);
+  transition:
+    opacity 1s cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 1s cubic-bezier(0.22, 0.61, 0.36, 1),
+    filter 1s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.reveal-blur.in {
+  filter: blur(0);
+}
+.reveal-zoom {
+  transform: scale(0.955) translateY(8px);
+  transition:
+    opacity 1.05s cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 1.05s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.reveal-fade {
+  transform: none;
+}
+
+/* ── 首屏标题：逐字入场 + 笔锋下划线 ───────────────── */
+.hero-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translate3d(0, 0.4em, 0);
+  animation: charIn 0.95s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 32ms + 110ms);
+  will-change: transform, opacity;
+}
+@keyframes charIn {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.hero-underline {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: underlineIn 1.1s cubic-bezier(0.19, 1, 0.22, 1) 0.95s forwards;
+}
+@keyframes underlineIn {
+  to {
+    transform: scaleX(1);
+  }
+}
+.hero-brush {
+  transform-origin: left center;
+  animation: brushIn 1.3s cubic-bezier(0.19, 1, 0.22, 1) 0.8s both;
+}
+@keyframes brushIn {
+  from {
+    opacity: 0;
+    transform: scaleX(0.1) skewX(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1) skewX(-12deg);
+  }
+}
+
+/* ── 章节标题：细线生长、字块浮起 ─────────────────── */
+.section-heading .sh-anim {
+  opacity: 0;
+  transform: translateY(13px);
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 0.85s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.section-heading.in .sh-anim {
+  opacity: 1;
+  transform: none;
+}
+.section-heading .sh-rule {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1.15s cubic-bezier(0.22, 0.61, 0.36, 1) 0.18s;
+}
+.section-heading.in .sh-rule {
+  transform: scaleX(1);
+}
+.section-heading-center .sh-rule {
+  transform-origin: center;
+}
+
+/* ── 书讯跑马灯 ────────────────────────────────────── */
+.ticker-mask {
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.ticker:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+/* ── 黄铜细线的微光 ───────────────────────────────── */
+.brass-thread {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(201, 154, 78, 0.12) 18%,
+    rgba(222, 178, 100, 0.72) 44%,
+    rgba(246, 221, 168, 0.92) 50%,
+    rgba(222, 178, 100, 0.72) 56%,
+    rgba(201, 154, 78, 0.12) 82%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: glimmer 9s linear infinite;
+}
+
+/* ── 印记：盖下去的那一刻 ─────────────────────────── */
+.seal-stamp {
+  opacity: 0;
+  transform: scale(1.35) rotate(-10deg);
+}
+.reveal.in .seal-stamp {
+  animation: stampIn 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+@keyframes stampIn {
+  0% {
+    opacity: 0;
+    transform: scale(1.35) rotate(-10deg);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(0.97) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-4deg);
+  }
+}
+
+/* ── 书卡：悬停时的暖光与扫光 ─────────────────────── */
+.book-card {
+  position: relative;
+  isolation: isolate;
+}
+.book-card::before {
+  content: '';
+  position: absolute;
+  inset: -14% -10% 16%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(201, 154, 78, 0.24), transparent 72%);
+  opacity: 0;
+  transition: opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+  pointer-events: none;
+}
+.book-card:hover::before {
+  opacity: 1;
+}
+.book-shine {
+  position: absolute;
+  inset: -25% -30%;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    rgba(255, 248, 226, 0.34) 46%,
+    rgba(255, 248, 226, 0.06) 55%,
+    transparent 68%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.95s cubic-bezier(0.22, 0.61, 0.36, 1);
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.book-card:hover .book-shine {
+  transform: translateX(130%);
+}
+.book-card .book-title {
+  transition: color 0.35s ease;
+}
+.book-card:hover .book-title {
+  color: var(--brass-dark);
+}
+
+/* ── 按钮上的金色扫光 ─────────────────────────────── */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(100deg, transparent, rgba(255, 246, 224, 0.55), transparent);
+  transform: translateX(-160%) skewX(-16deg);
+  transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
+  pointer-events: none;
+}
+.btn-primary:hover::after {
+  transform: translateX(360%) skewX(-16deg);
+}
+.btn-primary.btn-glint::after {
+  animation: glint 9s ease-in-out infinite;
+}
+
+/* ── 价目行 ───────────────────────────────────────── */
+.tier-row {
+  transition: background-color 0.45s ease;
+}
+.tier-row:hover {
+  background-color: rgba(201, 154, 78, 0.07);
+}
 
 /* ── 杂项 ───────────────────────────────────────────── */
 .no-scrollbar::-webkit-scrollbar {
@@ -447,9 +655,31 @@ textarea.field {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  .reveal {
+  .reveal,
+  .reveal-blur {
     opacity: 1;
     transform: none;
+    filter: none;
+  }
+  .hero-char,
+  .hero-underline,
+  .hero-brush,
+  .seal-stamp {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .section-heading .sh-anim,
+  .section-heading .sh-rule {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .ticker-track {
+    animation: none !important;
+  }
+  .book-shine,
+  .btn-primary::after {
+    display: none;
   }
 }
 
@@ -468,4 +698,73 @@ textarea.field {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #b8a582;
+}
+
+/* 没有 JS 时也别把内容藏起来：动画是装饰，文字才是内容 */
+@media (scripting: none) {
+  .reveal,
+  .reveal-blur {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  .section-heading .sh-anim,
+  .section-heading .sh-rule {
+    opacity: 1;
+    transform: none;
+  }
+  .seal-stamp {
+    opacity: 1;
+    transform: rotate(-4deg);
+  }
+}
+
+/* ────────────────────────────────────────────────────────────
+   猎户与动物家族：克制的动画，只求「活着」，不求热闹
+   ──────────────────────────────────────────────────────────── */
+@keyframes wag {
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(11deg); }
+}
+@keyframes sniff {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  40% { transform: translateY(-1.5px) rotate(-2deg); }
+  70% { transform: translateY(0.8px) rotate(1deg); }
+}
+@keyframes sway {
+  0%, 100% { transform: translateX(-2px) rotate(-1deg); }
+  50% { transform: translateX(2px) rotate(1deg); }
+}
+@keyframes flick {
+  0%, 55%, 100% { opacity: 0; transform: scaleX(0.7); }
+  60%, 72% { opacity: 1; transform: scaleX(1); }
+  78% { opacity: 0; }
+}
+@keyframes breathe-man {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-1.2px) scaleY(1.006); }
+}
+@keyframes lantern {
+  0%, 100% { opacity: 0.55; }
+  45% { opacity: 0.85; }
+  70% { opacity: 0.62; }
+}
+@keyframes ear-twitch {
+  0%, 88%, 100% { transform: rotate(0deg); }
+  92% { transform: rotate(-6deg); }
+  96% { transform: rotate(3deg); }
+}
+
+.anim-wag { animation: wag 1.9s ease-in-out infinite; transform-origin: 70% 20%; transform-box: fill-box; }
+.anim-sniff { animation: sniff 2.6s ease-in-out infinite; transform-box: fill-box; }
+.anim-sway { animation: sway 3.4s ease-in-out infinite; transform-box: fill-box; }
+.anim-flick { animation: flick 3.2s ease-in-out infinite; transform-box: fill-box; }
+.anim-breathe { animation: breathe-man 5.5s ease-in-out infinite; transform-origin: bottom center; transform-box: fill-box; }
+.anim-lantern { animation: lantern 4.2s ease-in-out infinite; }
+.anim-ear { animation: ear-twitch 5.6s ease-in-out infinite; transform-origin: 20% 90%; transform-box: fill-box; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-wag, .anim-sniff, .anim-sway, .anim-flick, .anim-breathe, .anim-lantern, .anim-ear {
+    animation: none !important;
+  }
 }

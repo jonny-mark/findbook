@@ -1,31 +1,24 @@
 import { findOrder, markOrderPaid } from '@/lib/orders';
 import { fail, json } from '@/lib/http';
 import { normalizeOrderNo } from '@/lib/util';
-import { alipayConfig, wechatConfig } from '@/lib/pay/config';
+import { resolveAlipay, resolveWechat } from '@/lib/pay/config';
 import { queryTrade } from '@/lib/pay/alipay';
 import { queryOrder } from '@/lib/pay/wechat';
 
 export const dynamic = 'force-dynamic';
 
-/**
- * 从支付渠道「回来」之后的主动核对。
- * 异步通知可能比用户跳转慢几秒，也可能因为内网/防火墙没打进来；
- * 这里主动查一次，查到已支付就落库，用户不必盯着「待支付」发愣。
- */
+/** 从支付渠道跳回来时主动核对一次，异步通知慢几秒也不至于卡在「待打赏」 */
 export async function POST(_req: Request, { params }: { params: { no: string } }) {
   const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
   const order = await findOrder(orderNo);
   if (!order) return fail('找不到这笔委托', 404);
-  if (order.status !== 'pending_payment') return json({ status: order.status });
+  if (order.status !== 'awaiting_tip') return json({ status: order.status });
 
-  const alipay = alipayConfig();
+  const alipay = await resolveAlipay();
   if (alipay) {
     try {
       const result = await queryTrade(orderNo, alipay);
-      if (
-        result.tradeStatus === 'TRADE_SUCCESS' ||
-        result.tradeStatus === 'TRADE_FINISHED'
-      ) {
+      if (result.tradeStatus === 'TRADE_SUCCESS' || result.tradeStatus === 'TRADE_FINISHED') {
         const cents = Math.round(Number(result.totalAmount || '0') * 100);
         const updated = await markOrderPaid(orderNo, {
           provider: 'alipay',
@@ -39,7 +32,7 @@ export async function POST(_req: Request, { params }: { params: { no: string } }
     }
   }
 
-  const wechat = wechatConfig();
+  const wechat = await resolveWechat();
   if (wechat) {
     try {
       const result = await queryOrder(wechat, orderNo);

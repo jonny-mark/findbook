@@ -1,49 +1,78 @@
-import { createOrder, normalizeContact, normalizeItems, OrderError } from '@/lib/orders';
-import { fail, json, readBody } from '@/lib/http';
+import { createOrder, listUserOrders, OrderError, resolveHunt } from '@/lib/orders';
+import { decodeBookRef } from '@/lib/ref';
+import { userIdFromRequest } from '@/lib/user';
 import { clientIp, rateLimit } from '@/lib/ratelimit';
+import { fail, json, readBody } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
 
-/** 创建寻书委托（下单） */
+/** 我的订单：只返回近三个月、且属于当前浏览器的那几笔 */
+export async function GET(req: Request) {
+  const userId = userIdFromRequest(req);
+  if (!userId) return json({ orders: [] });
+
+  const orders = await listUserOrders(userId, 3);
+  const resolved = await Promise.all(orders.map((order) => resolveHunt(order)));
+
+  return json({
+    orders: resolved.map((order) => ({
+      orderNo: order.orderNo,
+      createdAt: order.createdAt,
+      status: order.status,
+      animal: order.animal,
+      amount: order.amount,
+      book: {
+        title: order.book.title,
+        authors: order.book.authors,
+        coverUrl: order.book.coverUrl,
+        palette: order.book.palette,
+        design: order.book.design,
+      },
+      hunt: order.hunt
+        ? {
+            outcome: order.hunt.outcome,
+            endsAt: order.hunt.endsAt,
+            downloadExpiresAt: order.hunt.download?.expiresAt,
+            downloadToken: order.hunt.download?.token,
+          }
+        : null,
+      afterSales: order.afterSales ? { status: order.afterSales.status } : null,
+      refund: order.refund ?? null,
+    })),
+  });
+}
+
+/** 创建委托：书 + 伙计 + 支付前留言 + 联系方式 + 已同意的两份文件 */
 export async function POST(req: Request) {
   const ip = clientIp(req);
-  const limit = rateLimit(`order:${ip}`, 8, 10 * 60 * 1000);
-  if (!limit.ok) {
-    return fail(`下单太频繁了，请 ${limit.retryAfter} 秒后再试`, 429);
-  }
+  const userId = userIdFromRequest(req);
+  if (!userId) return fail('浏览器身份没准备好，刷新一下页面再试', 400);
+
+  const limit = rateLimit(`order:${ip}`, 10, 10 * 60 * 1000);
+  if (!limit.ok) return fail(`下单太频繁了，请 ${limit.retryAfter} 秒后再试`, 429);
 
   try {
     const body = await readBody(req);
+    const book = decodeBookRef(String(body.ref || ''));
+    if (!book) return fail('书目信息校验失败，请回到搜索页重新确认一次', 400);
+
     const order = await createOrder({
-      items: body.items,
-      contact: body.contact,
+      book,
+      animal: String(body.animal || ''),
       message: body.message,
-    });
-    return json(
-      {
-        orderNo: order.orderNo,
-        amount: order.amount,
-        quote: order.quote,
-        payUrl: `/pay/${order.orderNo}`,
+      contact: body.contact,
+      agreement: body.agreement,
+      userId,
+      meta: {
+        userAgent: (req.headers.get('user-agent') || '').slice(0, 180),
+        ip,
       },
-      { status: 201 },
-    );
+    });
+
+    return json({ orderNo: order.orderNo, amount: order.amount, payUrl: `/pay/${order.orderNo}` }, { status: 201 });
   } catch (error) {
     if (error instanceof OrderError) return fail(error.message, error.status);
     console.error('[orders] 创建失败', error);
-    return fail('下单失败，请稍后再试或直接发邮件给我', 500);
-  }
-}
-
-/** 仅用于前端校验字段（不落库） */
-export async function PUT(req: Request) {
-  try {
-    const body = await readBody(req);
-    const items = normalizeItems(body.items);
-    const contact = normalizeContact(body.contact);
-    return json({ ok: true, count: items.length, contact });
-  } catch (error) {
-    if (error instanceof OrderError) return fail(error.message, error.status);
-    return fail('校验失败', 400);
+    return fail('创建委托失败，稍后再试', 500);
   }
 }

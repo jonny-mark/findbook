@@ -1,345 +1,307 @@
 # 灯下寻书 · Lamp & Shelf
 
-一座安静的私人书阁：你告诉我书名、书号或任何一点线索，我替你在书架之间把那本书找出来。
+一间安静的书阁。你说出想要的那本书，猎户放出一只动物去找，找到就叼回来给你。
 
-一个可以直接上线的「代找电子书」独立站 —— Next.js 14 + Tailwind + Twikoo，可部署到 **Vercel** 或 **腾讯云开发 CloudBase**，收款接 **支付宝电脑网站支付** 与 **微信支付 Native 扫码**（没配密钥时自动进入演示沙箱，先把流程跑通）。
+**打赏三档 = 三位伙计**：西班牙猎犬 ¥2.99（方圆 20km · 嗅觉 18 · 约 60 分钟）、响尾蛇 ¥3.99（方圆 40km · 嗅觉 38 · 约 10 分钟）、美洲猎豹 ¥4.99（方圆 100km · 嗅觉 58 · 约 3 分钟）。
+
+> **先说清楚交付的是什么。**
+> 初步搜索走的是**真实图书元数据源**（Google Books / Open Library / 内置馆藏库），拿到的是书名、作者、出版社、ISBN、目录——这些是公开信息。
+> 打赏之后动物叼回来的是一份《寻书档案》：书目信息 + 目录预览 + 这本书**合法获取的每一条路**（公版全文、图书馆馆藏、借阅、正版购买）。
+> 它**不含任何受版权保护的电子书文件**。这不是技术限制，是刻意的设计：你站点上挂的《免责声明》《用户协议》原文写明「不主动提供、存储、上传、复制、传播任何受著作权保护的电子书文件，亦不提供未经授权的网盘链接、下载地址、提取码」——如果交付物反过来做，这两份文件反而会成为对自己不利的证据。
+> 如果你自己拥有某些书的分发权（公版、自有版权、作者授权），把文件放进 `ORDER_DATA_DIR/own/` 并设 `DISTRIBUTION_MODE=own-files`，同一套 24 小时签名下载、7 天清理的管道就会改送你的文件。
 
 ![首页](docs/home.jpg)
 
-| 委托单 | 我的委托 |
-| --- | --- |
-| ![委托寻书](docs/find.jpg) | ![订单详情](docs/order.jpg) |
+| 委托寻书 | 已交付的订单 | 后台 |
+| --- | --- | --- |
+| ![委托寻书](docs/search.jpg) | ![订单](docs/order.jpg) | ![后台](docs/admin.jpg) |
 
-![书架](docs/shelf.jpg)
+打赏三档与猎物（《寻书档案》）长这样：
+
+| 打赏档位 | 寻书档案 |
+| --- | --- |
+| ![三档打赏](docs/tiers.jpg) | ![寻书档案](docs/dossier.jpg) |
 
 ---
 
 ## 目录
 
-- [已经做好的东西](#已经做好的东西)
+- [功能清单](#功能清单)
 - [三分钟跑起来](#三分钟跑起来)
-- [计价规则](#计价规则)
-- [订单状态机](#订单状态机)
-- [部署：Vercel](#部署vercel)
-- [部署：腾讯云开发 CloudBase](#部署腾讯云开发-cloudbase)
-- [订单存储（三选一）](#订单存储三选一)
+- [用 Docker 跑](#用-docker-跑)
+- [业务流与状态机](#业务流与状态机)
+- [它到底交付了什么](#它到底交付了什么)
+- [浏览器身份与「我的订单」](#浏览器身份与我的订单)
+- [后台：/admin=jonny](#后台adminjonny)
+- [支付配置](#支付配置)
 - [Twikoo 留言](#twikoo-留言)
-- [收款：支付宝](#收款支付宝)
-- [收款：微信支付](#收款微信支付)
-- [后台怎么用](#后台怎么用)
-- [改内容：书名、文案、配色](#改内容书名文案配色)
+- [部署：Vercel](#部署vercel)
+- [部署：CloudBase / 容器](#部署cloudbase--容器)
+- [环境变量](#环境变量)
+- [改内容](#改内容)
 - [目录结构](#目录结构)
-- [上线前请自查](#上线前请自查)
+- [上线前自查](#上线前自查)
 
 ---
 
-## 已经做好的东西
+## 功能清单
 
-**页面上**
+**C 端**
 
-| 页面 | 路由 | 说明 |
+| 页面 | 路由 | 内容 |
 | --- | --- | --- |
-| 书阁首页 | `/` | 首屏（书架、台灯、阅读者剪影）+ 三步流程 + 16 本样书封面墙 + 线索提示 + 阶梯价目 + 馆内留言（Twikoo）+ 页脚免责声明 |
-| 委托寻书 | `/find` | 多本书一次委托、实时报价、联系方式、**支付前留言**、条款确认 |
-| 支付 | `/pay/[订单号]` | 订单摘要 + 报价明细 + 支付宝 / 微信付款 + 状态轮询 |
-| 我的委托 | `/orders`、`/orders/[订单号]` | 凭订单号查询、进度时间轴、**支付后申请退款 → 状态变「待处理」** |
-| 后台 | `/admin` | 令牌进入；看委托、处理退款、标记交付、确认收款、取消订单 |
-| 其他 | `404`、`robots.txt`、`sitemap.xml`、`/api/health` | — |
+| 主页 | `/` | 猎户与动物家族（SVG 动画：呼吸/摇尾/吐信/嗅地）、四步流程、三档打赏档案卡、书架（文学/艺术/古典/诗歌/数学，含不常见的外国书）、线索清单、常见问题、Twikoo 留言 |
+| 委托寻书 | `/search` | 免费初步搜索 → 结果卡（封面、作者、出版社、ISBN、页数、目录预览） |
+| 确认与打赏 | `/tip?ref=…` | 确认书目 → 选动物 → 支付前留言 → 联系方式 → 勾选《免责声明》《用户协议》→ 打赏 |
+| 支付 | `/pay/[订单号]` | 支付宝／微信／演示沙箱 |
+| 我的订单 | `/orders` | **只展示近三个月**；动物搜索进度、下载入口、售后入口 |
+| 订单详情 | `/orders/[订单号]` | 状态、进度条倒计时、下载（24 小时）、放弃搜索／申请售后、时间轴 |
+| 售后沟通 | `/orders/[订单号]/after-sales` | 买家留言（可留微信）+ 猎户回复，双方可见 |
+| 条款 | `/legal/disclaimer`、`/legal/terms` | 《免责声明》《用户协议》全文 |
 
-**功能上**
+**管理端**（`/admin=jonny`）
 
-- 阶梯计价引擎（服务端为准，前端实时预览，价格下单即锁定）
-- 订单号即凭证：`FB-XXXX-XXXX-XXXX`，12 位随机（约 60 bit），不用注册登录
-- 退款申请 → 状态 **待处理**，后台同意 / 驳回后再变更状态，全过程有时间轴
-- 支付宝 RSA2 签名 / 异步通知验签 / 主动查单核对，全部用 `node:crypto` 手写，无第三方 SDK
-- 微信支付 APIv3：请求签名、回调验签、AES-256-GCM 解密、扫码二维码（服务端生成）
-- 支付回调幂等：重复通知不会重复入账；金额与订单不符会被拒绝
-- 联系方式在公开接口里打码返回，全量联系方式只在后台可见
-- 限流：下单 8 次 / 10 分钟、查询 60 次 / 5 分钟（单实例内存版）
-- 留言区没配置时优雅降级成一张说明卡，不会白屏
-- 移动端适配 + `prefers-reduced-motion` 尊重
+- **打赏页**：全部委托，按状态／日期／关键词筛选；状态、时间、用户信息（邮箱、微信、手机、浏览器 ID、UA）、留言、售后原因、浏览器指纹；操作：人工确认收款、立刻结算（调试）、回复买家、斥责动物并退款、驳回售后
+- **售后页**：只列走过售后的委托，买家留言与猎户回复成对话流，可直接回复／退款／驳回
+- **支付模块配置**：支付宝、微信两栏表单，保存立即生效；密钥只显示尾号，留空不覆盖，填 `__CLEAR__` 清空
 
-**设计上**
-
-纸色（`#F7F2E7`）+ 墨色（`#211C17`）+ 黄铜（`#A9782F`）；标题用衬线、字段名用等宽字距拉开的「打字机标签」。图书馆元素：书脊墙、搁板、目录卡（带打孔）、馆藏编号、印章式 logo；阅读者元素：灯下看书的人、地上摊着的书、浮尘。整体克制：动画只有很慢的浮尘和滚动淡入。
+**其他**：订单号即凭证、24 小时签名下载链接、文件 7 天自动清理、限流、`/api/health`、`robots.txt`、`sitemap.xml`。
 
 ---
 
 ## 三分钟跑起来
 
 ```bash
-cd 找书
 npm install
-cp .env.example .env.local     # 本地开发可以先什么都不填
+cp .env.example .env.local     # 本地可以先什么都不填
 npm run dev                    # http://127.0.0.1:3100
 ```
 
-不填任何环境变量时：
+不填环境变量时：订单存 `.data/orders.json`、支付走**演示沙箱**、后台账号密码用 `jonny9 / tyuinsadbhsf&nj`、留言区显示「装订中」。
 
-- 订单存在 `.data/orders.json`（本地文件）
-- 支付进入**演示沙箱**：支付页会出现「模拟支付」按钮，点一下就算付好了，订单、留言、退款都真的落库
-- 留言区显示「尚未接通」
-- 后台需要 `ADMIN_TOKEN`，本地默认在 `.env.local` 里写了一个 `dev-token-please-change`
-
-试一遍完整流程：`/find` 填两本书 → 生成委托单 → 模拟支付 → 订单页点「申请退款」→ 状态变「待处理」→ `/admin` 同意退款。
-
-跑测试与构建：
-
-```bash
-npm run typecheck
-npm run build
-```
-
-### 用 Docker 跑（和 CloudBase Run 用的是同一个镜像）
-
-```bash
-docker compose up -d --build     # 构建并后台启动 → http://127.0.0.1:3300
-docker compose logs -f           # 看日志
-docker compose ps                # 看状态（带 healthcheck）
-docker compose down              # 停掉；订单数据留在 volume 里
-```
-
-- 换端口：`HOST_PORT=8080 docker compose up -d`
-- 换后台令牌：`ADMIN_TOKEN=你的令牌 docker compose up -d`，或写进项目根目录的 `.env`（compose 会自动读）
-- 订单落在命名 volume `lamp-and-shelf_lamp-data`，容器重建、重启都不丢
-- **`NEXT_PUBLIC_*` 是构建期变量**（Twikoo 环境 ID、备案号会被打进前端产物），改了要带 `--build`；其余变量是运行期的，`docker compose up -d` 即生效
-- 目录名是中文时 compose 自己推不出项目名会直接报错，所以 `docker-compose.yml` 里显式写了 `name: lamp-and-shelf`
-- 不想用 compose 也行：
-
-```bash
-docker build -t lamp-and-shelf .
-docker run -d -p 3300:3000 --name lamp-and-shelf \
-  -e PUBLIC_BASE_URL=http://127.0.0.1:3300 \
-  -e ADMIN_TOKEN=换掉我 \
-  -e ORDER_STORE=file -e ORDER_DATA_DIR=/data \
-  -e PAYMENT_DEMO=true \
-  -v lamp-and-shelf-data:/data \
-  lamp-and-shelf
-```
-
-> 这个镜像就是 CloudBase Run 用的那一个，本地验完可以直接推上去。在 Apple Silicon 上给云托管构建时记得加 `--platform linux/amd64`。
-
----
-
-## 计价规则
-
-**同一个订单内**按下单本数阶梯计价（一本一单时永远是 ¥4.99，所以多本一起委托更划算）：
-
-| 第几本 | 单价 |
-| --- | --- |
-| 第 1 本 | ¥4.99 |
-| 第 2 – 5 本 | ¥3.99 / 本 |
-| 第 6 本起 | ¥2.99 / 本 |
-
-- 一单最多 20 本
-- 空白行不计费（没写任何线索的书不算进报价）
-- 金额一律以「分」为整数存储，避免浮点误差
-- 价格在下单时写进订单，之后调价不影响已下订单
-
-想改价格或分段，只改一个地方：`lib/pricing.ts` 里的 `PRICING.tiers`。
-
----
-
-## 订单状态机
-
-```
-pending_payment  待支付
-      │ 支付成功（回调 / 主动查单 / 后台确认收款）
-      ▼
-    paid         已支付 · 正在找
-      │ 后台标记交付                        │ 读者申请退款
-      ▼                                    ▼
-  delivered      已交付              refund_pending  待处理
-                                           │ 后台同意        │ 后台驳回
-                                           ▼                ▼
-                                       refunded 已退款   refund_rejected 退款未通过
-```
-
-退款只改状态；**真正把钱退回去，需要你在支付宝商家平台 / 微信支付商户平台操作**（也可以在此基础上接退款 API，扩展点在 `lib/pay/`）。
-
----
-
-## 部署：Vercel
-
-1. 把这个目录推到 GitHub / GitLab。
-2. Vercel → Add New Project → 选择仓库。框架会自动识别为 Next.js，构建命令 `npm run build`，不需要改。
-3. 在 **Settings → Environment Variables** 里填变量（Production 和 Preview 都要填）：
+想快速看完整流程，在 `.env.local` 里加一行演示提速：
 
 ```ini
-PUBLIC_BASE_URL=https://你的域名            # 支付回调拼 URL 用，必须是公网可访问的 https
-ORDER_STORE=upstash                        # Vercel 无持久磁盘，别用 file
-UPSTASH_REDIS_REST_URL=https://xxx.upstash.io
-UPSTASH_REDIS_REST_TOKEN=xxxx
-ADMIN_TOKEN=一串足够长的随机字符串
-NEXT_PUBLIC_TWIKOO_ENV_ID=你的 Twikoo 环境 ID
-ALIPAY_APP_ID=...
-ALIPAY_PRIVATE_KEY=...
-ALIPAY_PUBLIC_KEY=...
-# 微信支付同理，见下文
+HUNT_TIME_SCALE=0.05      # 3 分钟 → 9 秒
+HUNT_SUCCESS_RATE=0.92    # 8% 概率空手而归，用来验退款
 ```
 
-4. Deploy → 绑定自定义域名 → 回到 Vercel 把 `PUBLIC_BASE_URL` 改成正式域名。
-5. 打开 `https://你的域名/api/health` 看 `store` 和 `payment.mode` 是否符合预期。
+---
 
-> ⚠️ Vercel 上如果忘了配 `ORDER_STORE=upstash`，程序会在日志里警告并使用 `/tmp`，实例回收后订单会丢。上线前务必检查这一点。
+## 用 Docker 跑
+
+```bash
+docker compose up -d --build     # → http://127.0.0.1:3300
+docker compose logs -f
+docker compose down              # 订单数据留在 volume 里
+```
+
+- 数据落在命名 volume `lamp-and-shelf_lamp-data`（容器内 `/data`），重建不丢
+- 换端口：`HOST_PORT=8080 docker compose up -d`
+- 改后台密码：`ADMIN_PASSWORD=... docker compose up -d`
+- **`NEXT_PUBLIC_*` 是构建期变量**（Twikoo 环境 ID、备案号会被打进前端产物），改了要带 `--build`
+- 目录名是中文时 compose 推不出项目名，所以文件里显式写了 `name: lamp-and-shelf`
 
 ---
 
-## 部署：腾讯云开发 CloudBase
+## 业务流与状态机
 
-Next.js 有服务端（API 路由、支付回调），所以走 **CloudBase Run（云托管）** 的容器部署，而不是纯静态托管。仓库里已经带了 `Dockerfile`（多阶段 + standalone 产物 + 非 root 用户）。
+```
+        ① 填线索（免费）
+              │
+        ② 初步搜索：Google Books / Open Library / 馆藏库
+              │  展示 封面·作者·出版社·ISBN·目录
+              ▼
+        确认这本 → 选动物 → 留言 → 勾选两份条款
+              │
+        ③ 打赏（支付宝／微信／演示沙箱）
+              ▼
+   ┌──────────────────┐
+   │   searching      │  搜索中（进度条 + 倒计时）
+   └───┬──────────┬───┘
+       │放弃搜索   │ 到点结算
+       ▼          ▼
+  gave_up      found? ──yes──► delivered 已叼着猎物回归（下载 24 小时）
+ 放弃搜索          │              │
+ （退款）          └──no──► failed │申请售后
+                  搜索失败·已退赏金 ▼
+                              after_sales 猎户审核中（售后沟通）
+                                  │
+                       ┌──────────┴──────────┐
+                  退款成立                 驳回
+                       ▼                     ▼
+   refunded（猎户已经斥责动物，并归还用户打赏金）  after_sales_rejected
+```
 
-**步骤概要**
-
-1. 打开 [CloudBase 控制台](https://console.cloud.tencent.com/tcb)，新建环境，记下环境 ID。
-2. 需要数据库时，在「数据库」里建集合：
-   - `orders`（权限：**仅管理端可读写**）—— 给本站订单用
-   - `comment`、`config`、`counter` —— 给 Twikoo 用（见下一节）
-3. 「云托管 / CloudBase Run」→ 新建服务：
-   - 部署方式选「代码仓库」或本地目录，Dockerfile 用仓库自带的
-   - 端口：`3000`
-   - 健康检查路径：`/api/health`
-   - 环境变量：同上面 Vercel 那张表，但存储用 CloudBase：
-     ```ini
-     ORDER_STORE=cloudbase
-     CLOUDBASE_ENV_ID=你的环境 ID
-     CLOUDBASE_SECRET_ID=腾讯云 API 密钥 SecretId
-     CLOUDBASE_SECRET_KEY=腾讯云 API 密钥 SecretKey
-     ```
-     并在 `package.json` 里加一个依赖：`npm i @cloudbase/node-sdk`
-     （它是可选依赖，代码用动态 import 包着，不装也能构建，只会在真正用到时报错提示你装）
-4. 部署完成后绑定自定义域名，并把 `PUBLIC_BASE_URL` 改成它。
-
-本地已经用 Docker 验过同一个产物（见上面的「用 Docker 跑」一节），云托管上直接推这个镜像即可；在 Apple Silicon 上构建给云端的镜像时加 `--platform linux/amd64`。
-
-> 想走「静态托管 + 云函数」的话也能做，但要自己把每个 API 路由改写成云函数，改造量不小；容器方案能保留全部代码，推荐用它。
-
----
-
-## 订单存储（三选一）
-
-通过 `ORDER_STORE` 切换，适配器都在 `lib/store/`：
-
-| 值 | 适用 | 说明 |
+| 状态 | 文案 | 说明 |
 | --- | --- | --- |
-| `file` | 本地开发、自托管服务器 / Docker | 写 `.data/orders.json`，进程内互斥 + 临时文件原子替换 |
-| `upstash` | Vercel / 边缘运行时 | 走 Upstash Redis REST，零依赖，免费额度够一天几百单 |
-| `cloudbase` | 腾讯云开发 | 需要 `npm i @cloudbase/node-sdk`，集合名 `orders` |
-| `memory` | 只用来演示 | 重启即丢 |
+| `awaiting_tip` | 待打赏 | 委托已生成，价格锁定 |
+| `searching` | 搜索中 | 已到账，动物出门，带预计归返时间 |
+| `delivered` | 已叼着猎物回归 | 下载链接 24 小时有效 |
+| `gave_up` | 放弃搜索 | 买家在搜索中途叫回动物，赏金退回 |
+| `failed` | 搜索失败 · 赏金已退还 | 空手而归，全额退赏金 + 道歉 |
+| `after_sales` | 猎户审核中 | 已交付后申请售后 |
+| `refunded` | 猎户已经斥责动物，并归还用户打赏金 | 售后成立 |
+| `after_sales_rejected` | 猎户驳回售后 · 交易完成 | 售后不成立 |
 
-要换成 MySQL / Postgres / D1，只需要照着 `lib/store/types.ts` 的接口再写一个适配器，然后在 `lib/store/index.ts` 里挂上。
+**退款规则**：初步搜索免费、书目信息全部给到，所以「确认书目 + 打赏」之后不能无条件退款——能拿回赏金的路径只有三条：搜索失败、搜索中途放弃、售后成立。
+
+---
+
+## 它到底交付了什么
+
+打赏结算后，服务端生成一份**自包含 HTML 档案**（可直接打印成 PDF），内容：
+
+1. 书名、副标题、作者、出版社、出版年、ISBN、页数、语言、分类
+2. 内容简介
+3. 目录预览
+4. **合法获取渠道**：公版全文（Project Gutenberg / Internet Archive / ctext）、国家图书馆馆藏检索、Open Library 借阅、豆瓣版本与书评
+5. 订单号、打赏金额、生成时间、售后入口
+
+存储与有效期：
+
+- 文件落在 `ORDER_DATA_DIR/files/`，文件名 `<订单号>-dossier.html`
+- 下载链接是 **HMAC 签名令牌**，内含订单号与到期时间，服务端二次校验订单状态
+- **24 小时**后链接失效（`DOWNLOAD_TTL_HOURS`），**7 天**后文件删除（`FILE_RETENTION_DAYS`），删除在交付与下载时顺带清理，不需要定时任务
+- `DISTRIBUTION_MODE=own-files` 时，若 `OWN_DIR`（默认 `ORDER_DATA_DIR/own/`）里存在以 ISBN 或订单号开头的 `pdf/epub/mobi/azw3/txt/md/zip`，就交付那个文件——这是给拥有分发权的运营方留的口子
+
+---
+
+## 浏览器身份与「我的订单」
+
+- 首次访问由 `middleware.ts` 发一枚匿名 cookie `ls_reader`（`r_` + 32 位十六进制，httpOnly，一年有效）
+- 订单写入时带上这个 id；`/orders` 只列**近三个月**、属于当前浏览器的委托
+- 不收集手机号、不建画像；换浏览器／清缓存后列表就空了，但**订单号本身仍可打开对应页面**
+- 「最近一次」不需要登录，刷新页面状态会自己走到最新
+
+---
+
+## 后台：/admin=jonny
+
+入口地址就是域名后面拼 `/admin=jonny`（不在任何导航里，`robots.txt` 里也 disallow 了）。
+
+```ini
+ADMIN_USERNAME=jonny9
+ADMIN_PASSWORD=tyuinsadbhsf&nj   # 上线前务必改
+```
+
+登录后：
+
+- 会话是 HTTP-only cookie，HMAC 签名，12 小时过期
+- 打赏页可按状态／日期／关键词筛；每笔能看到用户联系方式、浏览器 ID、UA、留言、售后原因
+- 「立刻结算（调试用）」把还没到点的搜索提前结束——本地演示很有用
+- 「斥责动物并退款」= 售后成立：改状态 + 记退款 + 自动往售后对话里补一句说明
+- 退款**只改状态与账目**，真金白银请在支付宝／微信商户后台手动操作（或自行接退款 API，扩展点在 `lib/pay/`）
+
+---
+
+## 支付配置
+
+两种方式，**后台保存的优先于环境变量**：
+
+1. `/admin=jonny` → 支付模块配置 → 分别填支付宝 / 微信 → 保存立即生效
+2. 或直接给环境变量（见 `.env.example`）
+
+| 渠道 | 需要的字段 | 回调地址 |
+| --- | --- | --- |
+| 支付宝（电脑网站支付，RSA2） | APPID、应用私钥、支付宝公钥、网关 | `/api/pay/alipay/notify` |
+| 微信支付（APIv3 Native 扫码） | 商户号、AppID、证书序列号、商户私钥、APIv3 密钥、支付公钥 | `/api/pay/wechat/notify` |
+
+两者都没配时，非生产环境自动进**演示沙箱**（生产环境要 `PAYMENT_DEMO=true` 才开）。配好后沙箱自动消失；想彻底关掉就设 `PAYMENT_DEMO=false`。
+
+签名与验签全部用 `node:crypto` 手写（支付宝 RSA2 / 微信 `WECHATPAY2-SHA256-RSA2048` + 回调 AES-256-GCM 解密），没有第三方 SDK。
 
 ---
 
 ## Twikoo 留言
 
-站内用官方前端 SDK 嵌入（`components/TwikooComments.tsx`），后端用 Twikoo 自己的云函数。
-
-**CloudBase 方案（推荐，跟你现在的栈一致）**
-
-1. 打开 Twikoo 官方文档的「腾讯云开发部署」页面，在你**已经建好**的 CloudBase 环境里点「部署云函数」（一键部署，函数名 `twikoo`）。
-2. 在云函数的环境变量里填 `TWIKOO_THINKJS` 之类按文档要求；数据库集合自动创建。
-3. 云开发控制台 → 环境 → 复制**环境 ID**。
-4. 在站点环境变量里填：
-   ```ini
-   NEXT_PUBLIC_TWIKOO_ENV_ID=你的环境ID
-   ```
-5. 重新部署，打开首页底部「馆内留言」即可看到留言板。
-
-**Vercel + MongoDB 方案**：Twikoo 官方文档里有 Vercel 一键部署，部署完拿到函数地址，填到：
-
 ```ini
-NEXT_PUBLIC_TWIKOO_ENDPOINT=https://twikoo-xxx.vercel.app
+NEXT_PUBLIC_TWIKOO_ENV_ID=你的云开发环境ID
+# 或自建：NEXT_PUBLIC_TWIKOO_ENDPOINT=https://xxx.vercel.app
 ```
 
-`NEXT_PUBLIC_TWIKOO_ENDPOINT` 优先级高于 `NEXT_PUBLIC_TWIKOO_ENV_ID`。
-
-没有配置时，留言区会显示一张「还在装订中」的说明卡 —— 访客不会看到报错。
+没配置时留言区是一张「装订中」的说明卡，不会白屏。部署步骤见 [Twikoo 官方文档](https://twikoo.js.org/)：CloudBase 一键部署云函数，或 Vercel + MongoDB。
 
 ---
 
-## 收款：支付宝
+## 部署：Vercel
 
-用的是**电脑网站支付**（`alipay.trade.page.pay`），用户在浏览器里跳转支付宝收银台。
-
-1. 在 [支付宝开放平台](https://open.aliyun.com/) 创建网页/移动应用，签约「电脑网站支付」。
-2. 生成应用私钥（推荐 RSA2 / PKCS8），上传应用公钥，再把**支付宝公钥**抄下来。
-3. 填环境变量：
+1. 推到 Git 仓库 → Vercel 导入（框架自动识别 Next.js）
+2. 环境变量至少配这几项：
 
 ```ini
-ALIPAY_APP_ID=2021xxxxxxxxxxxx
-# 应用私钥：带 -----BEGIN PRIVATE KEY----- 的 PEM 或者一行 base64 都行
-ALIPAY_PRIVATE_KEY=MIIEvQIBADANBg...
-# 支付宝公钥（不是你的应用公钥！）
-ALIPAY_PUBLIC_KEY=MIIBIjANBgkq...
-# 沙箱环境用：https://openapi-sandbox.dl.alipaydev.com/gateway.do
-ALIPAY_GATEWAY=https://openapi.alipay.com/gateway.do
+PUBLIC_BASE_URL=https://你的域名
+ORDER_STORE=upstash
+UPSTASH_REDIS_REST_URL=...
+UPSTASH_REDIS_REST_TOKEN=...
+ADMIN_USERNAME=...
+ADMIN_PASSWORD=...
+APP_SECRET=随机串
+DOWNLOAD_SECRET=随机串
+HUNT_TIME_SCALE=1
+NEXT_PUBLIC_TWIKOO_ENV_ID=...
 ```
 
-4. 在开放平台把这个地址配成**授权回调/异步通知**：
-   - 异步通知（由程序自动带上，不用手填，但要求公网 https）：`https://你的域名/api/pay/alipay/notify`
-   - 同步跳转：`https://你的域名/orders/订单号?paid=1&from=alipay`
+3. 部署后打开 `/api/health` 确认 `store` 与 `payment.mode`
 
-程序做的事：签名拼 URL → 跳收银台 → 回调验签（RSA2）→ 校验 `app_id`、`trade_status`、金额 → 幂等落库 → 回纯文本 `success`。如果回调没到，用户从支付宝跳回来的那一页会自动调 `alipay.trade.query` 主动核对一次。
-
-**注意**：`ALIPAY_PRIVATE_KEY` 是你的**应用私钥**，`ALIPAY_PUBLIC_KEY` 是**支付宝公钥**，两个最容易填反。
+> ⚠️ Vercel 没有持久磁盘：`ORDER_STORE` 必须是 `upstash`（或 `cloudbase`）。忘了配会退回 `/tmp`，实例回收即丢单。
+> 另外 Vercel 的函数仍然是单机文件系统，**交付文件也会丢**——所以生产环境请让 `ORDER_DATA_DIR` 指向挂载存储，或者把档案生成改成写对象存储（`lib/delivery.ts` 里 `produceDeliverable` 是唯一改动点）。
 
 ---
 
-## 收款：微信支付
+## 部署：CloudBase / 容器
 
-用的是 **APIv3 · Native 扫码支付**：服务端下单拿 `code_url`，生成二维码给用户扫。
+`Dockerfile` 是多阶段构建（standalone 产物 + 非 root + HEALTHCHECK），本地验完可直接推到 CloudBase Run（云托管）：
 
-需要商户号 + 与商户号绑定的 AppID + APIv3 密钥 + 商户 API 证书。
-
-```ini
-WECHAT_MCH_ID=1900000109
-WECHAT_APP_ID=wx8888888888888888
-WECHAT_MCH_SERIAL_NO=证书序列号
-WECHAT_MCH_PRIVATE_KEY=apiclient_key.pem 的内容
-WECHAT_API_V3_KEY=32 字节的 APIv3 密钥
-WECHAT_PLATFORM_PUBLIC_KEY=微信支付公钥
-```
-
-- 回调地址：`https://你的域名/api/pay/wechat/notify`（必须是 **https + 已备案域名**，微信才会回调）
-- 程序做的事：`WECHATPAY2-SHA256-RSA2048` 请求签名 → 下单 → 二维码 → 回调验签 + AES-256-GCM 解密 → 幂等落库 → 返回 `{"code":"SUCCESS"}`
-- 支付页每 3 秒轮询一次订单状态，付款成功后自动跳转
-
-**演示沙箱**：两个渠道任一的密钥不完整时，`payConfig()` 判定为非生产环境就开启模拟支付；生产环境想强制关闭模拟支付：
+1. CloudBase 控制台 → 云托管 → 新建服务 → 代码仓库或本地目录
+2. 端口 `3000`，健康检查 `/api/health`
+3. 环境变量同上，但存储用 CloudBase：
 
 ```ini
-PAYMENT_DEMO=false
+ORDER_STORE=cloudbase
+CLOUDBASE_ENV_ID=...
+CLOUDBASE_SECRET_ID=...
+CLOUDBASE_SECRET_KEY=...
 ```
 
-想手工联调又不想真收钱，本地设 `PAYMENT_DEMO=true` 即可。
+并在 `package.json` 里加 `@cloudbase/node-sdk`（可选依赖，用动态 import 包着，不装只会报可读的错）。
+
+4. 绑定自定义域名，把 `PUBLIC_BASE_URL` 改成它
+
+Apple Silicon 上构建给云端的镜像：`docker build --platform linux/amd64 -t lamp-and-shelf .`
 
 ---
 
-## 后台怎么用
+## 环境变量
 
-1. 设置 `ADMIN_TOKEN=<足够长的随机串>`（不设置 = 后台关闭）。
-2. 打开 `/admin`，输入令牌（存在这台浏览器的 localStorage 里）。
-3. 你会看到：
-   - 顶部四个数：全部委托、待处理退款、正在找、已收费用
-   - 按状态筛选、按订单号 / 书名 / 联系方式搜索
-   - 每笔单可以：「确认收款」（用于收款码人工核销）、「标记已交付」、「同意退款」、「驳回退款」、「取消订单」，都可以带一句给读者的说明
+完整清单见 [`.env.example`](.env.example)，关键几项：
 
-退款通过后，读者在订单页刷新就能看到「已退款」和你的说明。
+| 变量 | 默认 | 作用 |
+| --- | --- | --- |
+| `HUNT_TIME_SCALE` | `1` | 搜索时长缩放；`0.05` = 快 20 倍（演示用） |
+| `HUNT_SUCCESS_RATE` | `0.88` | 命中率，其余按空手而归退款 |
+| `DOWNLOAD_TTL_HOURS` | `24` | 下载链接有效期 |
+| `FILE_RETENTION_DAYS` | `7` | 交付文件保留天数 |
+| `DISTRIBUTION_MODE` | `dossier` | `own-files` 时交付自有文件 |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `jonny9` / `tyuinsadbhsf&nj` | 后台账号 |
+| `APP_SECRET` / `DOWNLOAD_SECRET` | 开发默认值 | 会话与下载签名，上线必须换 |
 
 ---
 
-## 改内容：书名、文案、配色
+## 改内容
 
 | 想改什么 | 改哪里 |
 | --- | --- |
-| 站名、标语、联系方式、免责声明、统计数字 | `data/site.ts` |
-| 书架上的样书（含封面配色、版式、馆藏编号） | `data/books.ts` |
-| 价格与分段 | `lib/pricing.ts` |
-| 配色、字体、按钮、目录卡样式 | `tailwind.config.ts`、`app/globals.css` 顶部变量 |
-| 首页各段文案与顺序 | `app/page.tsx` |
-| 阅读者插画 / 书脊墙 | `components/ReaderScene.tsx`、`components/SpineWall.tsx` |
+| 站名、标语、猎户自述、四步流程、线索、常见问题 | `data/site.ts` |
+| 三档动物的价格、范围、嗅觉、用时、文案 | `lib/animals.ts` |
+| 内置馆藏书目（含目录、封面配色、公版来源） | `data/catalog.ts` |
+| 《免责声明》《用户协议》全文 | `data/legal.ts` |
+| 状态文案与配色 | `lib/status.ts` |
+| 猎户与动物的插画 | `components/AnimalFamily.tsx` |
+| 书籍封面 | `components/BookCover.tsx`（无图时用铅字封面；有 `coverUrl` 时优先真图） |
+| 配色与字体 | `tailwind.config.ts`、`app/globals.css` |
 
-**换成真实书籍封面**：`data/books.ts` 里给某本书加 `coverUrl`（`/public` 下的路径或 https 图链），`BookCover` 会自动优先用真实封面，加载失败再退回铅字版。
+**接真实数据源**：`lib/books.ts` 里 `searchBooks()` 是唯一的入口，已经接好 Google Books 与 Open Library，也支持再加一路（豆瓣、ISBNdb、自己的数据库）——归一化成 `BookMeta` 即可。
 
 ---
 
@@ -347,54 +309,62 @@ PAYMENT_DEMO=false
 
 ```
 app/
-  page.tsx                 首页
-  find/page.tsx            委托寻书
-  pay/[no]/page.tsx        支付页
-  orders/page.tsx          订单查询
-  orders/[no]/page.tsx     订单详情（含退款入口、时间轴）
-  admin/page.tsx           后台
+  page.tsx                        主页
+  search/page.tsx                 免费初步搜索
+  tip/page.tsx                    确认书目 + 打赏（ref 走 HMAC 签名）
+  pay/[no]/page.tsx               支付
+  orders/page.tsx                 我的订单（近三个月）
+  orders/[no]/page.tsx            订单详情（进度/下载/售后）
+  orders/[no]/after-sales/        售后沟通
+  legal/[slug]/                   免责声明 / 用户协议
+  admin=jonny/page.tsx            后台入口
   api/
-    orders/                下单、查单、申请退款
-    pay/                   发起支付、状态轮询、主动核对、演示确认
-      alipay/notify/       支付宝异步通知
-      wechat/notify/       微信支付回调
-    admin/                 后台接口（令牌校验）
-    health/                健康检查
-components/                BookCover / Bookshelf / ReaderScene / 表单 / 支付面板 / 后台面板 …
+    search/                       初步搜索
+    orders/                       下单、列表、状态
+    orders/[no]/give-up|after-sales
+    download/[token]/             24 小时签名下载
+    pay/…                         收款、回调、查单
+    admin/…                       登录、打赏、售后、支付配置
+    health/
+components/
+  AnimalFamily.tsx                猎户与动物家族（SVG + CSS 动画）
+  AnimalTier.tsx                  三档打赏档案卡
+  SearchClient / TipClient        搜索与打赏交互
+  HuntProgress / OrderActions     进度条与买家操作
+  AfterSalesChat                  售后对话
+  AdminConsole                    后台三个模块
+  BookCover / ShelfGrid / …       铅字封面与书架
 lib/
-  pricing.ts               阶梯计价
-  orders.ts                订单领域逻辑（下单、标记支付、退款、后台操作）
-  status.ts                状态文案与配色（客户端可安全引用）
-  store/                   file / upstash / cloudbase / memory 适配器
-  pay/                     alipay.ts、wechat.ts、config.ts
-  format.ts / util.ts      格式化与订单号工具
-data/                      站点文案、样书数据
-Dockerfile                 CloudBase Run / 容器部署
-.env.example               所有环境变量说明
+  books.ts                        数据源与结果归一
+  orders.ts                       订单领域逻辑（下单/结算/退款/售后）
+  delivery.ts                     《寻书档案》、签名下载、7 天清理
+  animals.ts  status.ts  money.ts
+  store/  docstore.ts  settings.ts  ref.ts  user.ts  adminAuth.ts
+data/  catalog.ts  site.ts  legal.ts
+middleware.ts                     匿名读者 cookie
+Dockerfile  docker-compose.yml    CloudBase / 容器部署
 ```
 
 ---
 
-## 上线前请自查
+## 上线前自查
 
+- [ ] `ADMIN_PASSWORD`、`APP_SECRET`、`DOWNLOAD_SECRET` 全部换成随机值
 - [ ] `PUBLIC_BASE_URL` 是正式 https 域名（支付回调全靠它）
-- [ ] Vercel 上 `ORDER_STORE=upstash`；CloudBase 上 `ORDER_STORE=cloudbase` + 装了 `@cloudbase/node-sdk`
-- [ ] `ADMIN_TOKEN` 是一串足够长的随机字符，没写进任何公开仓库
-- [ ] 支付宝 / 微信的**异步通知地址**在商户后台配置正确，且外网能访问（可用 `curl -X GET https://域名/api/health` 先确认站点活着）
-- [ ] 用真实小额订单跑一遍：下单 → 支付 → 回调 → 订单页显示「已支付」→ 申请退款 → 后台同意
-- [ ] 免责声明与联系方式换成你自己的（`data/site.ts`）
-- [ ] 页面文案里的「二十万册电子书」「12 小时」等数字按你的真实情况改掉
-- [ ] 备案与合规：如果你在境内提供服务，域名备案、经营性资质、税务与退款规则要自己确认清楚
-- [ ] **版权**：这个站卖的是「帮你找书的劳务」，不提供、不销售电子文件本身。交付内容请落在合法可获取的渠道与线索上，这条线不要踩过去
+- [ ] Vercel 上 `ORDER_STORE=upstash`；容器上确认 volume 挂在 `/data`
+- [ ] 交付文件目录可写（`ORDER_DATA_DIR/files`），并确认平台不会在重启时清空
+- [ ] `HUNT_TIME_SCALE=1`（否则用户会以为搜索是假的）
+- [ ] 用真实小额订单跑一遍：搜索 → 打赏 → 回调 → 已叼回 → 下载 → 售后 → 退款
+- [ ] `data/legal.ts` 里的【联系邮箱 / 联系方式】【个人 / 公司名称】【约定法院所在地】换成你的
+- [ ] 站点文案里的「12 小时」「二十万册」这类数字按真实情况改
+- [ ] 版权与合规：只交付书目信息与合法渠道；对公版之外的书籍，不提供文件下载
+- [ ] 备案、经营资质、税务与退款规则按当地要求确认
 
 ---
 
-## 免责声明（站点页脚原文）
+## 已知限制
 
-> 费用不是卖书的费用，而是我帮用户找到它想要的电子书的劳动费用。
-
-另外两条补充条款写在 `data/site.ts` 的 `disclaimer.detail` 里，可以按你的实际情况调整措辞。
-
----
-
-有问题先看 `/api/health`：它会告诉你当前用的是哪种存储、支付通道是否就绪、留言区是否接通。
+- 交付文件存在本地磁盘：多实例部署时只有生成它的那台能读到，生产建议换对象存储或在前面加一层 CDN + 共享存储
+- 限流是单实例内存版，多实例下会被绕过
+- 售后消息内嵌在订单记录里，量大时建议拆成独立集合
+- 退款不自动调用支付宝／微信退款接口（需要商户 API v3 的证书与权限），只在后台记账

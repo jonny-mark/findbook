@@ -1,48 +1,33 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
+import { useInView } from './useInView';
 
-/** 滚动进入视口时轻轻浮上来。默认只播一次，安静地出现即可。 */
+type RevealVariant = 'rise' | 'blur' | 'zoom' | 'fade';
+
+/** 滚动进入视口时浮上来。变体用来控制「轻」的层次，不改变布局。 */
 export function Reveal({
   children,
   delay = 0,
   className = '',
   as: Tag = 'div',
+  variant = 'rise',
+  threshold = 0.12,
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
-  as?: 'div' | 'section' | 'li' | 'article';
+  as?: 'div' | 'section' | 'li' | 'article' | 'span';
+  variant?: RevealVariant;
+  threshold?: number;
 }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [shown, setShown] = useState(false);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setShown(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setShown(true);
-            observer.disconnect();
-          }
-        }
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+  const { ref, inView } = useInView<HTMLDivElement>({ threshold });
+  const variantClass = variant === 'rise' ? '' : `reveal-${variant}`;
 
   return (
     <Tag
       ref={ref as never}
-      className={`reveal ${shown ? 'in' : ''} ${className}`}
+      className={`reveal ${variantClass} ${inView ? 'in' : ''} ${className}`}
       style={{ transitionDelay: `${delay}ms` }}
     >
       {children}

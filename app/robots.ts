@@ -7,8 +7,8 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        // 订单号即凭证，后台和支付页不该被收录
-        disallow: ['/admin', '/orders', '/pay', '/api'],
+        // 订单号即凭证，后台与支付页不该被收录
+        disallow: ['/admin=jonny', '/orders', '/pay', '/tip', '/api'],
       },
     ],
     sitemap: absoluteUrl('/sitemap.xml'),

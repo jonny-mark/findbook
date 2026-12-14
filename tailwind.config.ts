@@ -76,11 +76,41 @@ const config: Config = {
           '0%': { opacity: '0', transform: 'translateY(14px)' },
           '100%': { opacity: '1', transform: 'none' },
         },
+        float: {
+          '0%,100%': { transform: 'translate3d(0,0,0) rotate(-1.2deg)' },
+          '50%': { transform: 'translate3d(0,-9px,0) rotate(0.6deg)' },
+        },
+        aura: {
+          '0%,100%': { opacity: '.42', transform: 'scale(1)' },
+          '50%': { opacity: '.7', transform: 'scale(1.06)' },
+        },
+        marquee: {
+          '0%': { transform: 'translate3d(0,0,0)' },
+          '100%': { transform: 'translate3d(-50%,0,0)' },
+        },
+        bob: {
+          '0%,100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(4px)' },
+        },
+        glint: {
+          '0%, 88%': { transform: 'translateX(-160%) skewX(-16deg)' },
+          '100%': { transform: 'translateX(360%) skewX(-16deg)' },
+        },
+        glimmer: {
+          '0%': { backgroundPosition: '0% 50%' },
+          '100%': { backgroundPosition: '200% 50%' },
+        },
       },
       animation: {
         drift: 'drift linear infinite',
         breathe: 'breathe 9s ease-in-out infinite',
         rise: 'rise .8s cubic-bezier(.22,.61,.36,1) both',
+        float: 'float 7.5s ease-in-out infinite',
+        aura: 'aura 11s ease-in-out infinite',
+        marquee: 'marquee 78s linear infinite',
+        bob: 'bob 3.2s ease-in-out infinite',
+        glint: 'glint 9s ease-in-out infinite',
+        glimmer: 'glimmer 8s linear infinite',
       },
     },
   },

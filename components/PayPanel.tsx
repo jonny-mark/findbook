@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { yuanLabel } from '@/lib/pricing';
+import { yuanLabel } from '@/lib/money';
 import { ArrowRight, Check, Info } from './Icons';
 
 type Provider = 'alipay' | 'wechat';
@@ -43,13 +43,13 @@ export function PayPanel({
         const res = await fetch(`/api/pay/${orderNo}/status`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = (await res.json()) as { status: string };
-        if (data.status !== 'pending_payment') {
+        if (data.status !== 'awaiting_tip') {
           stopPolling();
           setPaid(true);
           router.push(`/orders/${orderNo}?paid=1`);
         }
       } catch {
-        /* 网络抖动时就当没发生，下一轮再查 */
+        /* 网络抖动就算了，下一轮再查 */
       }
     }, 3000);
   };
@@ -70,7 +70,6 @@ export function PayPanel({
         url?: string;
         qr?: string;
         error?: string;
-        status?: string;
       };
 
       if (res.status === 409) {
@@ -121,9 +120,9 @@ export function PayPanel({
   return (
     <div className="catalog rounded-sm px-6 pb-8 pt-8 md:px-8">
       <div className="flex items-center justify-between">
-        <span className="field-key">支付 · Checkout</span>
+        <span className="field-key">打赏 · Tip</span>
         <span className="font-serif-cn text-[15px] text-ink-soft">
-          应付 <span className="text-[19px] font-semibold text-ink">{yuanLabel(amount)}</span>
+          本次 <span className="text-[19px] font-semibold text-ink">{yuanLabel(amount)}</span>
         </span>
       </div>
 
@@ -173,17 +172,10 @@ export function PayPanel({
                 <img src={qr} alt="微信支付二维码" className="h-[196px] w-[196px]" />
               </div>
               <p className="mt-4 text-center text-[12.5px] leading-[1.8] text-ink-mute">
-                用微信扫一扫付款
+                用微信扫一扫打赏
                 <br />
-                付款完成后这一页会自动跳转
+                付款完成后这一页会自动跳到订单
               </p>
-              <div className="mt-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-faint">
-                <span className="relative flex h-[6px] w-[6px]">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-olive opacity-60" />
-                  <span className="relative inline-flex h-[6px] w-[6px] rounded-full bg-olive" />
-                </span>
-                等待支付
-              </div>
             </div>
           ) : null}
 
@@ -194,7 +186,9 @@ export function PayPanel({
               disabled={busy || (provider === 'alipay' ? !alipayEnabled : !wechatEnabled)}
               className="btn btn-primary mt-6 w-full !py-4"
             >
-              {busy ? '正在打开收银台…' : `用${provider === 'alipay' ? '支付宝' : '微信'}支付 ${yuanLabel(amount)}`}
+              {busy
+                ? '正在打开收银台…'
+                : `用${provider === 'alipay' ? '支付宝' : '微信'}打赏 ${yuanLabel(amount)}`}
               {!busy ? <ArrowRight className="h-4 w-4" /> : null}
             </button>
           ) : (
@@ -214,9 +208,9 @@ export function PayPanel({
           <div className="flex items-start gap-2.5 rounded-sm border border-dashed border-brass/40 bg-brass/[0.06] px-4 py-3.5">
             <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-brass-dark" />
             <div className="text-[11.5px] leading-[1.85] text-ink-soft">
-              <span className="font-semibold">演示沙箱模式</span>
-              ：还没有配置支付宝／微信商户号，所以这里用模拟支付跑通流程。
-              订单、留言、退款都会真的写进数据库；接入真实密钥后这一块自动消失。
+              <span className="font-semibold">演示沙箱</span>
+              ：还没有配置支付宝／微信商户号，这里用模拟支付跑通全流程。委托、放猎、下载、售后都会真的写进数据库；
+              配好密钥后这一块自动消失。
             </div>
           </div>
           <button
@@ -225,7 +219,7 @@ export function PayPanel({
             disabled={busy || paid}
             className="btn btn-primary mt-4 w-full !py-4"
           >
-            {paid ? '已支付，正在跳转…' : `模拟支付 ${yuanLabel(amount)}`}
+            {paid ? '已打赏，正在跳转…' : `模拟打赏 ${yuanLabel(amount)}`}
             {!paid ? <Check className="h-4 w-4" /> : null}
           </button>
         </div>
@@ -233,7 +227,7 @@ export function PayPanel({
 
       {!anyLive && !demo ? (
         <div className="mt-6 rounded-sm border border-wine/25 bg-wine/[0.05] px-4 py-3.5 text-[12.5px] leading-[1.85] text-wine">
-          还没有配置可用的支付通道。请在环境变量里填入支付宝或微信支付参数，或临时开启
+          还没有配置可用的支付通道。可以在后台「支付模块配置」里填支付宝/微信参数，或临时开启
           PAYMENT_DEMO=true 试用流程。
         </div>
       ) : null}
@@ -245,7 +239,7 @@ export function PayPanel({
       ) : null}
 
       <p className="mt-6 text-[11px] leading-[1.8] text-ink-faint">
-        支付即表示你已阅读页脚免责声明：这是一笔寻书劳务费，不是书款。
+        打赏对应搜索消耗的算力与网络资源；若动物空手而归，赏金原路退回。详见页脚《免责声明》与《用户协议》。
       </p>
     </div>
   );

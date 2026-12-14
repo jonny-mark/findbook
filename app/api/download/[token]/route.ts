@@ -1,0 +1,51 @@
+import { readDeliverable, verifyDownloadToken } from '@/lib/delivery';
+import { findOrder } from '@/lib/orders';
+import { normalizeOrderNo } from '@/lib/util';
+import { text } from '@/lib/http';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * 猎物下载：签名令牌 + 24 小时有效期。
+ * 令牌里带订单号和到期时间，服务端再核一遍订单状态，链接无法被猜到或续命。
+ */
+export async function GET(_req: Request, { params }: { params: { token: string } }) {
+  const token = decodeURIComponent(params.token);
+  const parsed = verifyDownloadToken(token);
+  if (!parsed) return text('这个下载链接无效。', 403);
+
+  if (Date.now() > parsed.expiresAt) {
+    return text(
+      '这个下载链接已经失效了（有效期 24 小时）。回到订单页可以看到链接的到期时间，也可以申请售后。',
+      410,
+    );
+  }
+
+  const order = await findOrder(normalizeOrderNo(parsed.orderNo));
+  if (!order || order.status !== 'delivered' || !order.hunt?.fileName) {
+    return text('这笔委托没有可下载的交付物。', 404);
+  }
+  if (order.hunt.download?.token !== token) {
+    return text('下载令牌与订单不一致。', 403);
+  }
+
+  const file = await readDeliverable(order.hunt.fileName);
+  if (!file) {
+    return text('文件已经在服务器上保留到期并清理了（保留 7 天）。可以联系猎户重新交付。', 410);
+  }
+
+  const isHtml = order.hunt.fileName.endsWith('.html');
+  const safeName = encodeURIComponent(
+    `寻书档案-${order.book.title.replace(/[\\/:*?"<>|]/g, '_')}.${isHtml ? 'html' : 'bin'}`,
+  );
+
+  return new Response(new Uint8Array(file), {
+    status: 200,
+    headers: {
+      'content-type': isHtml ? 'text/html; charset=utf-8' : 'application/octet-stream',
+      'content-disposition': `attachment; filename*=UTF-8''${safeName}`,
+      'cache-control': 'no-store',
+      'content-length': String(file.byteLength),
+    },
+  });
+}

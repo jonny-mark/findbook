@@ -70,9 +70,9 @@ export function SiteHeader() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-olive opacity-60" />
               <span className="relative inline-flex h-[6px] w-[6px] rounded-full bg-olive" />
             </span>
-            接单中
+            猎户在
           </span>
-          <Link href="/find" className="btn btn-primary !px-5 !py-2.5 !text-[13px]">
+          <Link href="/search" className="btn btn-primary !px-5 !py-2.5 !text-[13px]">
             委托寻书
           </Link>
         </div>
@@ -114,7 +114,7 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
-          <Link href="/find" className="btn btn-primary mt-4 mb-2">
+          <Link href="/search" className="btn btn-primary mt-4 mb-2">
             委托寻书
           </Link>
         </div>

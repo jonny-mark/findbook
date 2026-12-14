@@ -1,28 +1,61 @@
 /**
- * 订单与支付的领域类型。
- * 金额一律以「分」为整数存储，避免浮点误差（499 = ¥4.99）。
+ * 打赏寻书 · 领域类型
+ * 金额一律以「分」为整数（299 = ¥2.99）。
  */
 
-export type OrderStatus =
-  | 'pending_payment' // 待支付
-  | 'paid' // 已支付 · 正在找
-  | 'delivered' // 已交付
-  | 'refund_pending' // 待处理（用户已申请退款）
-  | 'refunded' // 已退款
-  | 'refund_rejected' // 退款未通过
-  | 'cancelled'; // 已取消
+export type AnimalId = 'spaniel' | 'rattlesnake' | 'cheetah';
 
 export type PayProvider = 'alipay' | 'wechat' | 'demo' | 'manual';
 
-export interface BookRequestItem {
-  /** 书名（可含副标题） */
-  title?: string;
-  /** ISBN / 统一书号 / 豆瓣编号等 */
+/**
+ * 订单状态。文案完全按业务方要求：
+ *  searching  → 搜索中
+ *  delivered  → 已叼着猎物回归
+ *  gave_up    → 放弃搜索
+ *  after_sales→ 猎户审核中
+ *  refunded   → 猎户已经斥责动物，并归还用户打赏金
+ */
+export type OrderStatus =
+  | 'awaiting_tip'
+  | 'searching'
+  | 'delivered'
+  | 'gave_up'
+  | 'after_sales'
+  | 'refunded'
+  | 'failed'
+  | 'after_sales_rejected';
+
+export type LegalChannelKind = 'public-domain' | 'borrow' | 'library' | 'buy';
+
+export interface LegalChannel {
+  kind: LegalChannelKind;
+  label: string;
+  url: string;
+  note?: string;
+}
+
+/** 初步搜索确认下来的那本书 */
+export interface BookMeta {
+  /** 源内唯一键，例如 catalog:pedro-paramo / google:abc123 */
+  key: string;
+  title: string;
+  subtitle?: string;
+  authors: string[];
+  publisher?: string;
+  year?: string;
   isbn?: string;
-  /** 作者 · 译者 */
-  author?: string;
-  /** 任何有助于定位的线索：封面描述、目录截图、出版年份、模糊记忆…… */
-  hint?: string;
+  pages?: number;
+  language?: string;
+  categories: string[];
+  coverUrl?: string;
+  toc?: string[];
+  summary?: string;
+  source: 'catalog' | 'google' | 'openlibrary';
+  sourceUrl?: string;
+  channels?: LegalChannel[];
+  /** 铅字封面的配色（没有 coverUrl 时使用） */
+  palette?: { bg: string; bg2: string; ink: string; foil: string };
+  design?: 'classic' | 'band' | 'grid' | 'type';
 }
 
 export interface ContactInfo {
@@ -31,20 +64,46 @@ export interface ContactInfo {
   phone?: string;
 }
 
-export interface QuoteGroup {
-  /** 例如「第 1 本」「第 2–5 本」「第 6 本起」 */
-  label: string;
-  unitPrice: number;
-  qty: number;
-  subtotal: number;
+export interface HuntRecord {
+  animal: AnimalId;
+  startedAt: string;
+  /** 预计归来时间 */
+  endsAt: string;
+  resolvedAt?: string;
+  outcome?: 'found' | 'failed';
+  /** 猎物（寻书档案）文件名，落在数据目录 files/ 下 */
+  fileName?: string;
+  fileBytes?: number;
+  download?: {
+    token: string;
+    issuedAt: string;
+    expiresAt: string;
+  };
 }
 
-export interface Quote {
-  count: number;
-  unitPrices: number[];
-  total: number;
-  currency: 'CNY';
-  groups: QuoteGroup[];
+export interface AfterSalesMessage {
+  at: string;
+  role: 'user' | 'hunter';
+  text: string;
+  wechat?: string;
+}
+
+export interface AfterSales {
+  status: 'pending' | 'refunded' | 'rejected';
+  openedAt: string;
+  reason: string;
+  wechat?: string;
+  messages: AfterSalesMessage[];
+  handledAt?: string;
+  hunterNote?: string;
+}
+
+export interface PaymentInfo {
+  provider: 'alipay' | 'wechat' | 'demo' | 'manual';
+  outTradeNo: string;
+  tradeNo?: string;
+  paidAt?: string;
+  amount: number;
 }
 
 export interface TimelineEntry {
@@ -53,36 +112,32 @@ export interface TimelineEntry {
   note?: string;
 }
 
-export interface RefundInfo {
-  requestedAt: string;
-  reason: string;
-  status: 'pending' | 'approved' | 'rejected';
-  handledAt?: string;
-  note?: string;
-}
-
-export interface PaymentInfo {
-  provider: PayProvider;
-  outTradeNo: string;
-  tradeNo?: string;
-  paidAt?: string;
+export interface RefundRecord {
+  at: string;
   amount: number;
+  kind: 'failed' | 'gave-up' | 'after-sales';
+  reason: string;
 }
 
 export interface Order {
   orderNo: string;
+  /** 浏览器匿名身份（cookie），用于「我的订单」与历史记录 */
+  userId: string;
   createdAt: string;
   updatedAt: string;
-  items: BookRequestItem[];
-  contact: ContactInfo;
-  /** 支付前的留言 */
-  message?: string;
-  quote: Quote;
+  book: BookMeta;
+  animal: AnimalId;
   amount: number;
   status: OrderStatus;
+  /** 支付前留言 */
+  message?: string;
+  contact: ContactInfo;
+  agreement: { disclaimer: true; terms: true; at: string };
+  hunt?: HuntRecord;
   payment?: PaymentInfo;
-  refund?: RefundInfo;
+  afterSales?: AfterSales;
+  refund?: RefundRecord;
   timeline: TimelineEntry[];
-  /** 交付说明（站长填写） */
-  deliveryNote?: string;
+  /** 记录访问端信息（后台打赏页展示用） */
+  meta?: { userAgent?: string; ip?: string };
 }

@@ -1,33 +1,64 @@
-import { adminAct, OrderError, type AdminAction } from '@/lib/orders';
-import { adminEnabled, isAdmin } from '@/lib/admin';
+import { isAdminRequest } from '@/lib/adminAuth';
 import { fail, json, readBody } from '@/lib/http';
 import { normalizeOrderNo } from '@/lib/util';
+import {
+  addAfterSalesMessage,
+  findOrder,
+  markOrderPaid,
+  OrderError,
+  resolveHunt,
+  settleAfterSales,
+} from '@/lib/orders';
 
 export const dynamic = 'force-dynamic';
 
-const ACTIONS: AdminAction[] = [
-  'mark-paid',
-  'mark-delivered',
-  'refund-approve',
-  'refund-reject',
-  'cancel',
-];
-
+/**
+ * 后台对单笔委托的操作：
+ *   resolve        立刻结算（把还没到点的搜索提前结束，便于调试与演示）
+ *   mark-paid      人工确认收款（收款码场景）
+ *   reply          以猎户身份回复售后
+ *   refund         售后成立：斥责动物并归还赏金
+ *   reject         驳回售后
+ */
 export async function POST(req: Request, { params }: { params: { no: string } }) {
-  if (!adminEnabled()) return fail('后台未启用：请先设置 ADMIN_TOKEN', 503);
-  if (!isAdmin(req)) return fail('令牌不正确', 401);
+  if (!isAdminRequest(req)) return fail('未登录', 401);
 
+  const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
   const body = await readBody(req);
-  const action = String(body.action || '') as AdminAction;
-  if (!ACTIONS.includes(action)) return fail('不支持的操作', 400);
+  const action = String(body.action || '');
 
   try {
-    const order = await adminAct(
-      normalizeOrderNo(decodeURIComponent(params.no)),
-      action,
-      body.note ? String(body.note) : undefined,
-    );
-    return json({ ok: true, order });
+    switch (action) {
+      case 'resolve': {
+        const order = await findOrder(orderNo);
+        if (!order) throw new OrderError('找不到这笔委托', 404);
+        const forced = {
+          ...order,
+          hunt: order.hunt ? { ...order.hunt, endsAt: new Date(Date.now() - 1000).toISOString() } : order.hunt,
+        };
+        const updated = await resolveHunt(forced);
+        return json({ ok: true, order: updated });
+      }
+      case 'mark-paid': {
+        const order = await findOrder(orderNo);
+        if (!order) throw new OrderError('找不到这笔委托', 404);
+        const updated = await markOrderPaid(orderNo, { provider: 'manual', amount: order.amount });
+        return json({ ok: true, order: updated });
+      }
+      case 'reply': {
+        const updated = await addAfterSalesMessage(orderNo, {
+          role: 'hunter',
+          text: String(body.text || ''),
+        });
+        return json({ ok: true, order: updated });
+      }
+      case 'refund':
+        return json({ ok: true, order: await settleAfterSales(orderNo, 'refund', String(body.note || '')) });
+      case 'reject':
+        return json({ ok: true, order: await settleAfterSales(orderNo, 'reject', String(body.note || '')) });
+      default:
+        return fail('未知操作', 400);
+    }
   } catch (error) {
     if (error instanceof OrderError) return fail(error.message, error.status);
     console.error('[admin] 操作失败', error);
