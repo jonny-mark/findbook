@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BookCover } from '@/components/BookCover';
 import { TocFacsimile } from '@/components/TocFacsimile';
+import { BookEvidence } from '@/components/BookEvidence';
 import { TipClient } from '@/components/TipClient';
 import { ArrowRight, Lamp } from '@/components/Icons';
 import { decodeBookRef } from '@/lib/ref';
@@ -103,6 +104,16 @@ export default function TipPage({ searchParams }: { searchParams: { ref?: string
                 />
               </div>
             </details>
+          ) : null}
+
+          {!book.toc?.length && !book.tocScan ? (
+            <div className="mt-4">
+              <p className="text-[12px] leading-[1.9] text-ink-faint">
+                这条记录没有公开目录。先用下面的版本信息核对；打赏之后猎户会按这个版本再核一遍，
+                把能拿到的实物（公有领域全本）或《寻书档案》一并交给。
+              </p>
+              <BookEvidence book={book} />
+            </div>
           ) : null}
 
           {book.firstLine ? (
