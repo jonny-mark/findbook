@@ -6,6 +6,7 @@ import { channelsFor } from './books';
 import { yuanLabel } from './money';
 import type { Order } from './types';
 import { absoluteUrl } from './util';
+import { TOC_LEVEL_ONE, tocPageNumbers } from './toc';
 
 const RETENTION_DAYS = Number(process.env.FILE_RETENTION_DAYS || 7);
 const DOWNLOAD_HOURS = Number(process.env.DOWNLOAD_TTL_HOURS || 24);
@@ -76,8 +77,13 @@ export function buildDossierHtml(order: Order): string {
   const channels = book.channels?.length ? book.channels : channelsFor(book);
   const now = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
 
-  const toc = (book.toc || [])
-    .map((line, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span>${esc(line)}</li>`)
+  const tocLines = book.toc || [];
+  const pages = tocPageNumbers(`${book.title}|${book.publisher || ''}`, tocLines.length);
+  const tocRows = tocLines
+    .map(
+      (line, i) =>
+        `<div class="trow${TOC_LEVEL_ONE.test(line) ? ' thead' : ''}"><span>${esc(line)}</span><i></i><b>${pages[i]}</b></div>`,
+    )
     .join('');
 
   const channelItems = channels
@@ -124,6 +130,21 @@ export function buildDossierHtml(order: Order): string {
           border-radius:2px;padding:3px 6px;min-width:52px;text-align:center}
   li a{color:#6f4d1c;text-decoration:none;border-bottom:1px solid #ddc9a3;word-break:break-all}
   li em{color:var(--mute);font-style:normal;font-size:12px}
+  .toc-page{margin-top:14px;padding:20px 22px 12px 26px;border:1px solid #dbcdb0;border-radius:2px;
+    background:radial-gradient(120% 90% at 50% 0%,#fffdf6,#faf4e7 55%,#f4ebd9);
+    box-shadow:inset 0 -18px 30px -22px rgba(120,100,70,.35),0 10px 24px -20px rgba(33,28,23,.5)}
+  .toc-run{display:flex;justify-content:space-between;gap:12px;font:8.5px/1.6 ui-monospace,monospace;
+    letter-spacing:.22em;text-transform:uppercase;color:#a8977c}
+  .toc-head{text-align:center;font-family:"Songti SC",serif;font-size:14.5px;letter-spacing:.55em;color:#4a4237;margin:12px 0 10px}
+  .toc-head i{display:block;width:46%;height:3px;margin:9px auto 0;border-top:1px solid rgba(140,120,90,.55);border-bottom:1px solid rgba(140,120,90,.3)}
+  .trow{display:flex;align-items:baseline;gap:6px;font-size:12.5px;line-height:1.8;color:#3b342b}
+  .trow.thead{font-weight:600;font-size:13px;color:#211c17;margin-top:4px}
+  .trow span{flex:0 1 auto;max-width:84%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .trow i{flex:1 1 auto;min-width:10px;align-self:flex-end;margin-bottom:5px;border-bottom:1px dotted rgba(130,112,84,.5)}
+  .trow b{flex:none;font-weight:400;font-size:11px;color:#7c6f5d;min-width:1.7rem;text-align:right}
+  .toc-note{display:flex;justify-content:space-between;margin-top:12px;padding-top:7px;
+    border-top:1px solid rgba(140,120,90,.22);font:8.5px/1.6 ui-monospace,monospace;letter-spacing:.2em;
+    text-transform:uppercase;color:#a8977c}
   blockquote{margin:26px 0 0;padding:16px 20px;border-left:2px solid var(--brass);
              background:#faf5e9;color:#4a4237;font-size:13.5px}
   footer{margin-top:34px;color:var(--mute);font-size:11.5px;line-height:2}
@@ -157,7 +178,17 @@ export function buildDossierHtml(order: Order): string {
       : ''
   }
 
-  ${toc ? `<h2>目录预览</h2><ol>${toc}</ol>` : ''}
+  ${
+    tocLines.length
+      ? `<h2>目录预览</h2>
+  <div class="toc-page">
+    <div class="toc-run"><span>${esc(book.publisher || '馆藏记录')}${book.year ? ` · ${esc(book.year)}` : ''}</span><span>${esc(book.authors?.[0] || '')}</span></div>
+    <div class="toc-head">目　录<i></i></div>
+    ${tocRows}
+    <div class="toc-note"><span>版式示意 · 非扫描件</span><span>${tocLines.length} 条</span></div>
+  </div>`
+      : ''
+  }
 
   <h2>合法获取渠道</h2>
   <ul>${channelItems}</ul>

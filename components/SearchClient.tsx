@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookCover } from './BookCover';
+import { TocFacsimile } from './TocFacsimile';
 import { ArrowRight, Loupe } from './Icons';
 import type { BookMeta } from '@/lib/types';
 
@@ -282,21 +283,15 @@ export function SearchClient() {
                           </button>
                         ) : null}
                       </div>
-                      <ol className="mt-2.5 grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
-                        {shown.map((line, lineIndex) => (
-                          <li
-                            key={`${line}-${lineIndex}`}
-                            className="flex gap-2.5 text-[11.5px] leading-[1.8] text-ink-soft"
-                          >
-                            <span className="font-mono text-[9.5px] text-brass">
-                              {String(lineIndex + 1).padStart(2, '0')}
-                            </span>
-                            {line}
-                          </li>
-                        ))}
-                      </ol>
+                      <div className="mt-2.5">
+                        <TocFacsimile
+                          book={book}
+                          lines={shown}
+                          columns={shown.length > 8 ? 2 : 1}
+                        />
+                      </div>
                       {!tocOpen && toc.length > 4 ? (
-                        <p className="mt-1.5 text-[11px] text-ink-faint">
+                        <p className="mt-2 text-[11px] text-ink-faint">
                           还有 {toc.length - 4} 条，点「展开全部」看完再核对。
                         </p>
                       ) : null}

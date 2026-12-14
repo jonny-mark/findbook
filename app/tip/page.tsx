@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BookCover } from '@/components/BookCover';
+import { TocFacsimile } from '@/components/TocFacsimile';
 import { TipClient } from '@/components/TipClient';
 import { ArrowRight, Lamp } from '@/components/Icons';
 import { decodeBookRef } from '@/lib/ref';
@@ -76,16 +77,13 @@ export default function TipPage({ searchParams }: { searchParams: { ref?: string
                       : '（馆藏样例编排）'}
                 </span>
               </summary>
-              <ol className="mt-3 grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
-                {book.toc.map((line, index) => (
-                  <li key={line} className="flex gap-2.5 text-[12px] leading-[1.8] text-ink-soft">
-                    <span className="font-mono text-[10px] text-brass">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    {line}
-                  </li>
-                ))}
-              </ol>
+              <div className="mt-3">
+                <TocFacsimile
+                  book={book}
+                  lines={book.toc}
+                  columns={book.toc.length > 10 ? 2 : 1}
+                />
+              </div>
             </details>
           ) : null}
 

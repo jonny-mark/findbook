@@ -1,5 +1,6 @@
 import { createOrder, listUserOrders, OrderError, resolveHunt } from '@/lib/orders';
 import { decodeBookRef } from '@/lib/ref';
+import { metaFromKey } from '@/lib/books';
 import { userIdFromRequest } from '@/lib/user';
 import { clientIp, rateLimit } from '@/lib/ratelimit';
 import { fail, json, readBody } from '@/lib/http';
@@ -53,8 +54,12 @@ export async function POST(req: Request) {
 
   try {
     const body = await readBody(req);
-    const book = decodeBookRef(String(body.ref || ''));
-    if (!book) return fail('书目信息校验失败，请回到搜索页重新确认一次', 400);
+    const refBook = decodeBookRef(String(body.ref || ''));
+    if (!refBook) return fail('书目信息校验失败，请回到搜索页重新确认一次', 400);
+
+    // ref 为了 URL 长度截断过目录与渠道；馆藏书目按 key 取回完整记录
+    const book =
+      refBook.source === 'catalog' ? metaFromKey(refBook.key) || refBook : refBook;
 
     const order = await createOrder({
       book,
