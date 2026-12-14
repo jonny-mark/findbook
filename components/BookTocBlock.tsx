@@ -91,7 +91,9 @@ export function BookTocBlock({
       {/* 有扫描件也有条目时，文字目录默认收起，给一个展开入口 */}
       {toc.length ? (
         <div className="mt-2">
-          <BookEvidence book={book} />
+          {book.ebookAccess || book.editionCount || book.physicalFormat ? (
+            <BookEvidence book={book} />
+          ) : null}
           {toc.length > 4 ? (
             <button
               type="button"
