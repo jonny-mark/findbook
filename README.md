@@ -12,9 +12,9 @@
 
 ![首页](docs/home.jpg)
 
-| 委托寻书 | 已交付的订单 | 后台 |
+| 开始搜索 | 已交付的搜索记录 | 后台 |
 | --- | --- | --- |
-| ![委托寻书](docs/search.jpg) | ![订单](docs/order.jpg) | ![后台](docs/admin.jpg) |
+| ![开始搜索](docs/search.jpg) | ![搜索记录](docs/order.jpg) | ![后台](docs/admin.jpg) |
 
 打赏三档与猎物（《寻书档案》）长这样：
 
@@ -31,7 +31,7 @@
 - [用 Docker 跑](#用-docker-跑)
 - [业务流与状态机](#业务流与状态机)
 - [它到底交付了什么](#它到底交付了什么)
-- [浏览器身份与「我的订单」](#浏览器身份与我的订单)
+- [浏览器身份与「我的搜索记录」](#浏览器身份与我的搜索记录)
 - [后台：/admin=jonny](#后台adminjonny)
 - [支付配置](#支付配置)
 - [Twikoo 留言](#twikoo-留言)
@@ -51,21 +51,21 @@
 | 页面 | 路由 | 内容 |
 | --- | --- | --- |
 | 主页 | `/` | 猎户与动物家族（SVG 动画：呼吸/摇尾/吐信/嗅地）、四步流程、三档打赏档案卡、书架（文学/艺术/古典/诗歌/数学，含不常见的外国书）、线索清单、常见问题、Twikoo 留言 |
-| 委托寻书 | `/search` | 免费初步搜索 → 结果卡（封面、作者、出版社、ISBN、页数、目录预览） |
+| 开始搜索 | `/search` | 免费初步搜索 → 结果卡（封面、作者、出版社、ISBN、页数、**默认展开的目录**、开头一句、原始记录链接） |
 | 确认与打赏 | `/tip?ref=…` | 确认书目 → 选动物 → 支付前留言 → 联系方式 → 勾选《免责声明》《用户协议》→ 打赏 |
-| 支付 | `/pay/[订单号]` | 支付宝／微信／演示沙箱 |
-| 我的订单 | `/orders` | **只展示近三个月**；动物搜索进度、下载入口、售后入口 |
-| 订单详情 | `/orders/[订单号]` | 状态、进度条倒计时、下载（24 小时）、放弃搜索／申请售后、时间轴 |
-| 售后沟通 | `/orders/[订单号]/after-sales` | 买家留言（可留微信）+ 猎户回复，双方可见 |
+| 支付 | `/pay/[搜索编号]` | 支付宝／微信／演示沙箱 |
+| 我的搜索记录 | `/orders` | **只展示近三个月**；动物搜索进度、下载入口、售后入口 |
+| 搜索详情 | `/orders/[编号]` | 状态、进度条倒计时、下载（24 小时）、放弃搜索／申请售后、时间轴 |
+| 售后沟通 | `/orders/[编号]/after-sales` | 买家留言（可留微信）+ 猎户回复，双方可见 |
 | 条款 | `/legal/disclaimer`、`/legal/terms` | 《免责声明》《用户协议》全文 |
 
 **管理端**（`/admin=jonny`）
 
-- **打赏页**：全部委托，按状态／日期／关键词筛选；状态、时间、用户信息（邮箱、微信、手机、浏览器 ID、UA）、留言、售后原因、浏览器指纹；操作：人工确认收款、立刻结算（调试）、回复买家、斥责动物并退款、驳回售后
-- **售后页**：只列走过售后的委托，买家留言与猎户回复成对话流，可直接回复／退款／驳回
+- **打赏页**：全部搜索记录，按状态／日期／关键词筛选；状态、时间、用户信息（邮箱、微信、手机、浏览器 ID、UA）、留言、售后原因、浏览器指纹；操作：人工确认收款、立刻结算（调试）、回复买家、斥责动物并退款、驳回售后
+- **售后页**：只列走过售后的搜索记录，买家留言与猎户回复成对话流，可直接回复／退款／驳回
 - **支付模块配置**：支付宝、微信两栏表单，保存立即生效；密钥只显示尾号，留空不覆盖，填 `__CLEAR__` 清空
 
-**其他**：订单号即凭证、24 小时签名下载链接、文件 7 天自动清理、限流、`/api/health`、`robots.txt`、`sitemap.xml`。
+**其他**：搜索编号即凭证、24 小时签名下载链接、文件 7 天自动清理、限流、`/api/health`、`robots.txt`、`sitemap.xml`。
 
 ---
 
@@ -77,7 +77,7 @@ cp .env.example .env.local     # 本地可以先什么都不填
 npm run dev                    # http://127.0.0.1:3100
 ```
 
-不填环境变量时：订单存 `.data/orders.json`、支付走**演示沙箱**、后台账号密码用 `jonny9 / tyuinsadbhsf&nj`、留言区显示「装订中」。
+不填环境变量时：记录存 `.data/orders.json`、支付走**演示沙箱**、后台账号密码用 `jonny9 / tyuinsadbhsf&nj`、留言区显示「装订中」。
 
 想快速看完整流程，在 `.env.local` 里加一行演示提速：
 
@@ -93,7 +93,7 @@ HUNT_SUCCESS_RATE=0.92    # 8% 概率空手而归，用来验退款
 ```bash
 docker compose up -d --build     # → http://127.0.0.1:3300
 docker compose logs -f
-docker compose down              # 订单数据留在 volume 里
+docker compose down              # 搜索记录留在 volume 里
 ```
 
 - 数据落在命名 volume `lamp-and-shelf_lamp-data`（容器内 `/data`），重建不丢
@@ -135,7 +135,7 @@ docker compose down              # 订单数据留在 volume 里
 
 | 状态 | 文案 | 说明 |
 | --- | --- | --- |
-| `awaiting_tip` | 待打赏 | 委托已生成，价格锁定 |
+| `awaiting_tip` | 待打赏 | 搜索记录已生成，价格锁定 |
 | `searching` | 搜索中 | 已到账，动物出门，带预计归返时间 |
 | `delivered` | 已叼着猎物回归 | 下载链接 24 小时有效 |
 | `gave_up` | 放弃搜索 | 买家在搜索中途叫回动物，赏金退回 |
@@ -156,22 +156,29 @@ docker compose down              # 订单数据留在 volume 里
 2. 内容简介
 3. 目录预览
 4. **合法获取渠道**：公版全文（Project Gutenberg / Internet Archive / ctext）、国家图书馆馆藏检索、Open Library 借阅、豆瓣版本与书评
-5. 订单号、打赏金额、生成时间、售后入口
+5. 搜索编号、打赏金额、生成时间、售后入口
 
 存储与有效期：
 
-- 文件落在 `ORDER_DATA_DIR/files/`，文件名 `<订单号>-dossier.html`
-- 下载链接是 **HMAC 签名令牌**，内含订单号与到期时间，服务端二次校验订单状态
+- 文件落在 `ORDER_DATA_DIR/files/`，文件名 `<搜索编号>-dossier.html`
+- 下载链接是 **HMAC 签名令牌**，内含搜索编号与到期时间，服务端二次校验记录状态
 - **24 小时**后链接失效（`DOWNLOAD_TTL_HOURS`），**7 天**后文件删除（`FILE_RETENTION_DAYS`），删除在交付与下载时顺带清理，不需要定时任务
-- `DISTRIBUTION_MODE=own-files` 时，若 `OWN_DIR`（默认 `ORDER_DATA_DIR/own/`）里存在以 ISBN 或订单号开头的 `pdf/epub/mobi/azw3/txt/md/zip`，就交付那个文件——这是给拥有分发权的运营方留的口子
+- `DISTRIBUTION_MODE=own-files` 时，若 `OWN_DIR`（默认 `ORDER_DATA_DIR/own/`）里存在以 ISBN 或搜索编号开头的 `pdf/epub/mobi/azw3/txt/md/zip`，就交付那个文件——这是给拥有分发权的运营方留的口子
 
 ---
 
-## 浏览器身份与「我的订单」
+## 界面用词与路由
+
+页面上一律叫**搜索记录 / 搜索编号**（不打赏的话，你留下的就只是一条搜索结果）。
+但路由与内部类型仍沿用 `/orders`、`Order`、`orderNo` —— 改路由会牵连已发出的下载链接与外部收藏，
+所以这一版只统一了文案。要连 URL 一起改，把 `app/orders` 重命名成 `app/records`，
+再全局搜 `/orders` 与 `orderNo` 替换即可。
+
+## 浏览器身份与「我的搜索记录」
 
 - 首次访问由 `middleware.ts` 发一枚匿名 cookie `ls_reader`（`r_` + 32 位十六进制，httpOnly，一年有效）
-- 订单写入时带上这个 id；`/orders` 只列**近三个月**、属于当前浏览器的委托
-- 不收集手机号、不建画像；换浏览器／清缓存后列表就空了，但**订单号本身仍可打开对应页面**
+- 搜索记录写入时带上这个 id；`/orders` 只列**近三个月**、属于当前浏览器的记录
+- 不收集手机号、不建画像；换浏览器／清缓存后列表就空了，但**搜索编号本身仍可打开对应页面**
 - 「最近一次」不需要登录，刷新页面状态会自己走到最新
 
 ---
@@ -303,6 +310,13 @@ Apple Silicon 上构建给云端的镜像：`docker build --platform linux/amd64
 
 **接真实数据源**：`lib/books.ts` 里 `searchBooks()` 是唯一的入口，已经接好 Google Books 与 Open Library，也支持再加一路（豆瓣、ISBNdb、自己的数据库）——归一化成 `BookMeta` 即可。
 
+**目录从哪儿来**（决定用户能不能当场核对版本）：
+1. 内置馆藏库：`data/catalog.ts` 里手写的目录，质量最好；
+2. Open Library：先按 ISBN 查版本记录的 `table_of_contents`，拿不到再翻该作品各版本；
+3. 出版社简介：`tocFromDescription()` 从简介里认出「第一章 / Chapter 1 / 一、」这类章节行；
+4. 都没有时，显示 Open Library 的首句（`first_sentence`）与原始记录链接——照样能确认是不是同一本。
+界面上会如实标注目录来源，不会假装有目录。
+
 ---
 
 ## 目录结构
@@ -313,8 +327,8 @@ app/
   search/page.tsx                 免费初步搜索
   tip/page.tsx                    确认书目 + 打赏（ref 走 HMAC 签名）
   pay/[no]/page.tsx               支付
-  orders/page.tsx                 我的订单（近三个月）
-  orders/[no]/page.tsx            订单详情（进度/下载/售后）
+  orders/page.tsx                 我的搜索记录（近三个月）
+  orders/[no]/page.tsx            搜索详情（进度/下载/售后）
   orders/[no]/after-sales/        售后沟通
   legal/[slug]/                   免责声明 / 用户协议
   admin=jonny/page.tsx            后台入口
@@ -336,7 +350,7 @@ components/
   BookCover / ShelfGrid / …       铅字封面与书架
 lib/
   books.ts                        数据源与结果归一
-  orders.ts                       订单领域逻辑（下单/结算/退款/售后）
+  orders.ts                       搜索记录领域逻辑（下单/结算/退款/售后）
   delivery.ts                     《寻书档案》、签名下载、7 天清理
   animals.ts  status.ts  money.ts
   store/  docstore.ts  settings.ts  ref.ts  user.ts  adminAuth.ts
@@ -354,7 +368,7 @@ Dockerfile  docker-compose.yml    CloudBase / 容器部署
 - [ ] Vercel 上 `ORDER_STORE=upstash`；容器上确认 volume 挂在 `/data`
 - [ ] 交付文件目录可写（`ORDER_DATA_DIR/files`），并确认平台不会在重启时清空
 - [ ] `HUNT_TIME_SCALE=1`（否则用户会以为搜索是假的）
-- [ ] 用真实小额订单跑一遍：搜索 → 打赏 → 回调 → 已叼回 → 下载 → 售后 → 退款
+- [ ] 用真实小额支付跑一遍：搜索 → 打赏 → 回调 → 已叼回 → 下载 → 售后 → 退款
 - [ ] `data/legal.ts` 里的【联系邮箱 / 联系方式】【个人 / 公司名称】【约定法院所在地】换成你的
 - [ ] 站点文案里的「12 小时」「二十万册」这类数字按真实情况改
 - [ ] 版权与合规：只交付书目信息与合法渠道；对公版之外的书籍，不提供文件下载
@@ -366,5 +380,5 @@ Dockerfile  docker-compose.yml    CloudBase / 容器部署
 
 - 交付文件存在本地磁盘：多实例部署时只有生成它的那台能读到，生产建议换对象存储或在前面加一层 CDN + 共享存储
 - 限流是单实例内存版，多实例下会被绕过
-- 售后消息内嵌在订单记录里，量大时建议拆成独立集合
+- 售后消息内嵌在搜索记录里，量大时建议拆成独立集合
 - 退款不自动调用支付宝／微信退款接口（需要商户 API v3 的证书与权限），只在后台记账
