@@ -33,6 +33,8 @@ export function encodeBookRef(book: BookMeta): string {
     categories: (book.categories || []).slice(0, 3),
     coverUrl: book.coverUrl,
     toc: book.toc?.slice(0, 8),
+    tocFrom: book.tocFrom,
+    tocScan: book.tocScan,
     summary: book.summary?.slice(0, 140),
     source: book.source,
     sourceUrl: book.sourceUrl,

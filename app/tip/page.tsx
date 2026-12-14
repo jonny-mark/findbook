@@ -77,6 +77,29 @@ export default function TipPage({ searchParams }: { searchParams: { ref?: string
                       : '（馆藏样例编排）'}
                 </span>
               </summary>
+              {book.tocScan ? (
+                <>
+                  <a
+                    href={book.tocScan.readerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 block overflow-hidden rounded-sm border border-line bg-paper-soft/60"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={book.tocScan.imageUrl}
+                      alt={`《${book.title}》原书目录页扫描件`}
+                      referrerPolicy="no-referrer"
+                      decoding="async"
+                      className="block h-[520px] w-full object-cover object-[center_26%]"
+                    />
+                  </a>
+                  <p className="mt-1.5 font-mono text-[9.5px] tracking-[0.14em] text-ink-faint">
+                    原书目录页 · 扫描件第 {book.tocScan.page} 页 · 上为页面顶部，可点开看整页
+                  </p>
+                </>
+              ) : null}
+
               <div className="mt-3">
                 <TocFacsimile
                   book={book}

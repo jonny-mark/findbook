@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BookCover } from './BookCover';
-import { TocFacsimile } from './TocFacsimile';
+import { BookTocBlock } from './BookTocBlock';
 import { ArrowRight, Loupe } from './Icons';
 import type { BookMeta } from '@/lib/types';
 
@@ -15,12 +15,6 @@ interface Hit {
 }
 
 const EXAMPLES = ['佩德罗·巴拉莫', '9787544706377', '几何原本 欧几里得', '杜伊诺哀歌'];
-
-const TOC_SOURCE_LABEL: Record<string, string> = {
-  catalog: '馆藏样例编排',
-  openlibrary: 'Open Library 版本记录',
-  description: '出版社简介摘录',
-};
 
 export function SearchClient() {
   const router = useRouter();
@@ -181,8 +175,6 @@ export function SearchClient() {
             {hits.map((hit) => {
               const book = hit.book;
               const tocOpen = openToc === book.key;
-              const toc = book.toc || [];
-              const shown = tocOpen ? toc : toc.slice(0, 4);
 
               return (
                 <article
@@ -263,47 +255,11 @@ export function SearchClient() {
                     </div>
                   </div>
 
-                  {/* 目录：默认摊开前四条，展开入口放在目录页正下方——那儿才是眼睛停的地方 */}
-                  {toc.length ? (
-                    <div className="mt-4 border-t border-line/70 pt-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="field-key">
-                          目录预览
-                          <span className="ml-2 normal-case tracking-[0.06em] text-ink-faint">
-                            {TOC_SOURCE_LABEL[book.tocFrom || 'catalog'] || ''}
-                          </span>
-                        </span>
-                        <span className="font-mono text-[10px] tracking-[0.14em] text-ink-faint">
-                          {tocOpen ? `全 ${toc.length} 条` : `前 4 / ${toc.length} 条`}
-                        </span>
-                      </div>
-
-                      <div className="mt-2.5">
-                        <TocFacsimile
-                          book={book}
-                          lines={shown}
-                          columns={shown.length > 8 ? 2 : 1}
-                        />
-                      </div>
-
-                      {toc.length > 4 ? (
-                        <button
-                          type="button"
-                          onClick={() => setOpenToc(tocOpen ? null : book.key)}
-                          aria-expanded={tocOpen}
-                          className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-sm border border-dashed border-line-strong/80 bg-paper-soft/40 py-2.5 text-[12px] tracking-[0.06em] text-ink-mute transition-colors duration-300 hover:border-brass/60 hover:text-brass-dark"
-                        >
-                          {tocOpen ? '收起目录' : `展开剩余 ${toc.length - 4} 条目录`}
-                          <span className="font-mono text-[11px]">{tocOpen ? '↑' : '↓'}</span>
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <p className="mt-4 border-t border-line/70 pt-3.5 text-[11.5px] leading-[1.85] text-ink-faint">
-                      这条记录没有公开目录。可以用作者、出版社、出版年、ISBN 和开头一句来核对；
-                      打赏后猎户会按这个版本再核一遍，确认无误才交付。
-                    </p>
-                  )}
+                  <BookTocBlock
+                    book={book}
+                    open={tocOpen}
+                    onToggle={() => setOpenToc(tocOpen ? null : book.key)}
+                  />
 
                   <div className="mt-4 flex flex-wrap items-center gap-3">
                     <button

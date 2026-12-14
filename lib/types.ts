@@ -53,6 +53,20 @@ export interface BookMeta {
   tocFrom?: 'catalog' | 'openlibrary' | 'description';
   /** 开头一句／第一句原文，用来核对是不是同一本 */
   firstLine?: string;
+  /** 公开记录里一共收录了多少个版本（版本越多，越要注意选对版本） */
+  editionCount?: number;
+  /** 出版年份跨度（去重、升序，最多 8 个） */
+  publishYears?: string[];
+  /** 其他出版社署名 */
+  publishers?: string[];
+  /** 装帧／开本等 */
+  physicalFormat?: string;
+  /** Open Library 的电子可读状态 */
+  ebookAccess?: 'public' | 'borrowable' | 'printdisabled' | 'no_ebook';
+  /** Internet Archive 的扫描件标识，可链过去翻内页 */
+  iaIds?: string[];
+  /** 真·原书目录页（Internet Archive 扫描件）；拿得到就优先展示它 */
+  tocScan?: { id: string; page: number; imageUrl: string; readerUrl: string };
   summary?: string;
   source: 'catalog' | 'google' | 'openlibrary';
   sourceUrl?: string;

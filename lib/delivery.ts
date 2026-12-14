@@ -130,6 +130,9 @@ export function buildDossierHtml(order: Order): string {
           border-radius:2px;padding:3px 6px;min-width:52px;text-align:center}
   li a{color:#6f4d1c;text-decoration:none;border-bottom:1px solid #ddc9a3;word-break:break-all}
   li em{color:var(--mute);font-style:normal;font-size:12px}
+  .scan{display:block;margin-top:12px;border:1px solid #dbcdb0;border-radius:2px;overflow:hidden;background:#faf4e7}
+  .scan img{display:block;width:100%;height:auto}
+  .scan-note{margin:6px 0 0;font:9px/1.6 ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#a8977c}
   .toc-page{margin-top:14px;padding:20px 22px 12px 26px;border:1px solid #dbcdb0;border-radius:2px;
     background:radial-gradient(120% 90% at 50% 0%,#fffdf6,#faf4e7 55%,#f4ebd9);
     box-shadow:inset 0 -18px 30px -22px rgba(120,100,70,.35),0 10px 24px -20px rgba(33,28,23,.5)}
@@ -175,6 +178,16 @@ export function buildDossierHtml(order: Order): string {
   ${
     book.firstLine
       ? `<h2>开头一句</h2><blockquote style="margin:0;border-left:2px solid #d8c39a;padding:6px 16px;color:#4a4237;font-size:13.5px">${esc(book.firstLine)}</blockquote>`
+      : ''
+  }
+
+  ${
+    book.tocScan
+      ? `<h2>原书目录页</h2>
+  <a class="scan" href="${esc(book.tocScan.readerUrl)}" target="_blank" rel="noreferrer">
+    <img src="${esc(book.tocScan.imageUrl)}" alt="原书目录页扫描件" />
+  </a>
+  <p class="scan-note">扫描件第 ${book.tocScan.page} 页 · 来自 Internet Archive</p>`
       : ''
   }
 
