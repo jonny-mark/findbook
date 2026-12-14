@@ -117,7 +117,7 @@ export async function findOrder(orderNo: string): Promise<Order | null> {
 
 export async function requireOrder(orderNo: string): Promise<Order> {
   const order = await findOrder(orderNo);
-  if (!order) throw new OrderError('找不到这笔委托，请核对订单号', 404);
+  if (!order) throw new OrderError('找不到这条搜索记录，请核对搜索编号', 404);
   return order;
 }
 
@@ -133,7 +133,7 @@ export async function markOrderPaid(
   const updated = await store.update(orderNo, (order) => {
     if (order.status !== 'awaiting_tip') return; // 幂等
     if (typeof payload.amount === 'number' && payload.amount !== order.amount) {
-      rejected = `金额不匹配：订单 ${order.amount} 分，回调 ${payload.amount} 分`;
+      rejected = `金额不匹配：搜索记录 ${order.amount} 分，回调 ${payload.amount} 分`;
       return;
     }
     const at = nowISO();
@@ -165,7 +165,7 @@ export async function markOrderPaid(
 // ───────────────────────────── 搜索（猎物归返） ─────────────────────────────
 
 /**
- * 到点了就把结果结算掉。读取订单时顺手调用，不需要定时任务。
+ * 到点了就把结果结算掉。读取搜索记录时顺手调用，不需要定时任务。
  * 找到 → 生成《寻书档案》+ 24 小时下载令牌；没找到 → 退还赏金。
  */
 export async function resolveHunt(order: Order): Promise<Order> {
@@ -226,7 +226,7 @@ export async function giveUpSearch(orderNo: string, reason: string): Promise<Ord
     if (order.status !== 'searching') {
       failure =
         order.status === 'delivered'
-          ? '猎物已经叼回来了，这种情况请在订单页申请售后'
+          ? '猎物已经叼回来了，这种情况请在记录页申请售后'
           : `当前状态（${order.status}）不能放弃搜索`;
       return;
     }
@@ -236,7 +236,7 @@ export async function giveUpSearch(orderNo: string, reason: string): Promise<Ord
     push(order, 'refunded_before', '买家放弃搜索，赏金原路退回');
   });
 
-  if (!updated) throw new OrderError('找不到这笔委托', 404);
+  if (!updated) throw new OrderError('找不到这条搜索记录', 404);
   if (failure) throw new OrderError(failure, 409);
   return updated;
 }
@@ -252,7 +252,7 @@ export async function openAfterSales(
   let failure: string | null = null;
   const updated = await getStore().update(orderNo, (order) => {
     if (input.userId && order.userId !== input.userId) {
-      failure = '这笔委托不属于当前浏览器';
+      failure = '这条搜索记录不属于当前浏览器';
       return;
     }
     if (order.status === 'after_sales') {
@@ -272,10 +272,10 @@ export async function openAfterSales(
       wechat: clean(input.wechat, 60) || undefined,
       messages: [{ at, role: 'user', text: reason, wechat: clean(input.wechat, 60) || undefined }],
     };
-    push(order, 'after_sales_opened', '买家申请售后，订单进入猎户审核');
+    push(order, 'after_sales_opened', '买家申请售后，搜索记录进入猎户审核');
   });
 
-  if (!updated) throw new OrderError('找不到这笔委托', 404);
+  if (!updated) throw new OrderError('找不到这条搜索记录', 404);
   if (failure) throw new OrderError(failure, 409);
   return updated;
 }
@@ -290,12 +290,12 @@ export async function addAfterSalesMessage(
   let failure: string | null = null;
   const updated = await getStore().update(orderNo, (order) => {
     if (!order.afterSales) {
-      failure = '这笔委托还没有售后会话';
+      failure = '这条搜索记录还没有售后会话';
       return;
     }
     if (input.role === 'user') {
       if (input.userId && order.userId !== input.userId) {
-        failure = '这笔委托不属于当前浏览器';
+        failure = '这条搜索记录不属于当前浏览器';
         return;
       }
       if (order.afterSales.status !== 'pending') {
@@ -313,7 +313,7 @@ export async function addAfterSalesMessage(
     if (input.role === 'hunter') push(order, 'after_sales_reply', '猎户回复了售后');
   });
 
-  if (!updated) throw new OrderError('找不到这笔委托', 404);
+  if (!updated) throw new OrderError('找不到这条搜索记录', 404);
   if (failure) throw new OrderError(failure, 409);
   return updated;
 }
@@ -328,7 +328,7 @@ export async function settleAfterSales(
 
   const updated = await getStore().update(orderNo, (order) => {
     if (order.status !== 'after_sales' || !order.afterSales) {
-      failure = '这笔委托不在售后流程里';
+      failure = '这条搜索记录不在售后流程里';
       return;
     }
     const at = nowISO();
@@ -370,16 +370,16 @@ export async function settleAfterSales(
     }
   });
 
-  if (!updated) throw new OrderError('找不到这笔委托', 404);
+  if (!updated) throw new OrderError('找不到这条搜索记录', 404);
   if (failure) throw new OrderError(failure, 409);
   return updated;
 }
 
 // ───────────────────────────── 列表 ─────────────────────────────
 
-/** 我的订单：只给近三个月 */
+/** 我的搜索记录：只给近三个月 */
 /**
- * 结构守卫：上一个版本（按本数计价那一套）的订单没有 book 字段，
+ * 结构守卫：上一个版本（按本数计价那一套）的搜索记录没有 book 字段，
  * 混进来会让后台/列表在渲染时炸掉，所以在读的时候就丢掉。
  */
 export function isOrderShape(order: unknown): order is Order {

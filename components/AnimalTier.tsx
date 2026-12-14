@@ -108,6 +108,70 @@ export function AnimalTierCard({
   );
 }
 
+/** 打赏页用的紧凑选择行：一行看清伙计、范围、嗅觉、用时与价格 */
+export function AnimalPickerRow({
+  animal,
+  selected,
+  onSelect,
+}: {
+  animal: AnimalProfile;
+  selected: boolean;
+  onSelect: (id: AnimalProfile['id']) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(animal.id)}
+      aria-pressed={selected}
+      className={`flex w-full items-center gap-4 rounded-sm border px-4 py-3.5 text-left transition-all duration-300 ${
+        selected
+          ? 'border-brass/60 bg-brass/[0.07]'
+          : 'border-line bg-paper-soft/50 hover:border-line-strong'
+      }`}
+    >
+      <span
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+        style={{ background: `${animal.palette.body}1a`, color: animal.palette.shade }}
+      >
+        <AnimalGlyph animal={animal.id} className="h-6 w-6" />
+      </span>
+
+      <span className="min-w-0 flex-1">
+        <span className="block font-serif-cn text-[15px] font-semibold tracking-[0.04em] text-ink">
+          {animal.name}
+        </span>
+        <span className="mt-0.5 block font-mono text-[9.5px] uppercase tracking-[0.18em] text-ink-faint">
+          {animal.latin}
+        </span>
+        <span className="mt-1 block text-[11px] leading-snug text-ink-mute sm:hidden">
+          方圆 {animal.rangeKm}km · 嗅觉 {animal.smell} · {animal.minutes} 分钟
+        </span>
+      </span>
+
+      <span className="hidden shrink-0 text-right font-mono text-[10.5px] leading-[1.7] text-ink-faint sm:block">
+        方圆 {animal.rangeKm} 公里
+        <br />
+        嗅觉 {animal.smell} · {animal.ability} · {animal.minutes} 分钟
+      </span>
+
+      <span className="flex shrink-0 items-baseline gap-0.5 text-brass-dark">
+        <span className="font-serif-cn text-[13px]">¥</span>
+        <span className="font-serif-cn text-[20px] font-semibold leading-none">
+          {(animal.price / 100).toFixed(2)}
+        </span>
+      </span>
+
+      <span
+        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border ${
+          selected ? 'border-brass bg-brass text-paper-soft' : 'border-line-strong text-transparent'
+        }`}
+      >
+        <Check className="h-3 w-3" />
+      </span>
+    </button>
+  );
+}
+
 export function AnimalTierGrid({ note = true }: { note?: boolean }) {
   return (
     <div>

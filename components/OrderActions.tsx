@@ -7,7 +7,7 @@ import type { OrderStatus } from '@/lib/types';
 import { ArrowRight, Check, Info } from './Icons';
 
 /**
- * 订单页上买家能做的几件事：
+ * 记录页上买家能做的几件事：
  *   搜索中 → 放弃搜索（赏金退回）
  *   已交付 → 下载猎物（24 小时有效）/ 申请售后
  *   售后中 → 去沟通页
@@ -140,7 +140,7 @@ export function OrderActions({
           <div className="rounded-sm border border-line bg-paper-soft/60 px-5 py-5">
             <div className="text-[13px] font-semibold text-ink-soft">申请售后</div>
             <p className="mt-1.5 text-[11.5px] leading-[1.85] text-ink-mute">
-              写清楚哪里不满意（版本不对／缺章／档案信息有误……）。提交后订单状态会变成「猎户审核中」。
+              写清楚哪里不满意（版本不对／缺章／档案信息有误……）。提交后搜索状态会变成「猎户审核中」。
             </p>
             <textarea
               className="field mt-3"

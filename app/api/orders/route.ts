@@ -6,7 +6,7 @@ import { fail, json, readBody } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
 
-/** 我的订单：只返回近三个月、且属于当前浏览器的那几笔 */
+/** 我的搜索记录：只返回近三个月、且属于当前浏览器的那几笔 */
 export async function GET(req: Request) {
   const userId = userIdFromRequest(req);
   if (!userId) return json({ orders: [] });
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
   });
 }
 
-/** 创建委托：书 + 伙计 + 支付前留言 + 联系方式 + 已同意的两份文件 */
+/** 创建搜索：书 + 伙计 + 支付前留言 + 联系方式 + 已同意的两份文件 */
 export async function POST(req: Request) {
   const ip = clientIp(req);
   const userId = userIdFromRequest(req);
@@ -73,6 +73,6 @@ export async function POST(req: Request) {
   } catch (error) {
     if (error instanceof OrderError) return fail(error.message, error.status);
     console.error('[orders] 创建失败', error);
-    return fail('创建委托失败，稍后再试', 500);
+    return fail('创建搜索失败，稍后再试', 500);
   }
 }

@@ -35,7 +35,7 @@ export const STATUS_TONE: Record<OrderStatus, string> = {
 };
 
 export const TIMELINE_LABEL: Record<string, string> = {
-  created: '提交委托并锁定书目',
+  created: '提交搜索并锁定书目',
   paid: '打赏到账，猎户放狗出门',
   refunded_before: '放弃搜索，赏金退回',
   found: '猎物叼回来了',

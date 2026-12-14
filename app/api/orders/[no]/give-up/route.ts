@@ -15,7 +15,7 @@ export async function POST(req: Request, { params }: { params: { no: string } })
       String(body.reason || ''),
     );
     if (order.userId !== userId) {
-      return fail('这笔委托不属于当前浏览器', 403);
+      return fail('这条搜索记录不属于当前浏览器', 403);
     }
     return json({ order: publicOrderView(order) });
   } catch (error) {

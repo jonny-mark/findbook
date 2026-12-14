@@ -28,11 +28,11 @@ export default async function AfterSalesPage({ params }: { params: { no: string 
           <Lamp className="mx-auto h-6 w-6 text-brass/70" />
           <h1 className="mt-5 font-serif-cn text-[19px] font-semibold text-ink">还没有售后会话</h1>
           <p className="mt-2.5 text-[12.5px] leading-[1.9] text-ink-mute">
-            这笔委托目前是「{order.status === 'delivered' ? '已叼着猎物回归' : '进行中'}」。
-            如果对交付物不满意，可以在订单页发起售后。
+            这条搜索记录目前是「{order.status === 'delivered' ? '已叼着猎物回归' : '进行中'}」。
+            如果对交付物不满意，可以在记录页发起售后。
           </p>
           <Link href={`/orders/${order.orderNo}`} className="btn btn-primary mt-6 w-full">
-            回到订单详情
+            回到搜索详情
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -105,7 +105,7 @@ export default async function AfterSalesPage({ params }: { params: { no: string 
           </div>
 
           <Link href={`/orders/${order.orderNo}`} className="btn btn-ghost w-full !py-2.5 !text-[12.5px]">
-            回到订单详情
+            回到搜索详情
           </Link>
         </aside>
 

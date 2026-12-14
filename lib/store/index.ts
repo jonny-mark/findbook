@@ -31,7 +31,7 @@ export function getStore(): OrderStore {
   } else if (kind === 'file' || !kind) {
     if (!kind && process.env.VERCEL) {
       console.warn(
-        '[store] 检测到 Vercel 环境但没有设置 ORDER_STORE，订单将写入临时目录并在实例回收后丢失。' +
+        '[store] 检测到 Vercel 环境但没有设置 ORDER_STORE，搜索记录将写入临时目录并在实例回收后丢失。' +
           '请配置 Upstash（ORDER_STORE=upstash）或 CloudBase（ORDER_STORE=cloudbase）。',
       );
       cached = new FileStore('/tmp/lamp-and-shelf');

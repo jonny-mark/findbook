@@ -174,7 +174,7 @@ export function PayPanel({
               <p className="mt-4 text-center text-[12.5px] leading-[1.8] text-ink-mute">
                 用微信扫一扫打赏
                 <br />
-                付款完成后这一页会自动跳到订单
+                付款完成后这一页会自动跳到搜索记录
               </p>
             </div>
           ) : null}
@@ -209,7 +209,7 @@ export function PayPanel({
             <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-brass-dark" />
             <div className="text-[11.5px] leading-[1.85] text-ink-soft">
               <span className="font-semibold">演示沙箱</span>
-              ：还没有配置支付宝／微信商户号，这里用模拟支付跑通全流程。委托、放猎、下载、售后都会真的写进数据库；
+              ：还没有配置支付宝／微信商户号，这里用模拟支付跑通全流程。搜索、放猎、下载、售后都会真的写进数据库；
               配好密钥后这一块自动消失。
             </div>
           </div>

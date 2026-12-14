@@ -5,6 +5,7 @@ import { BookCover } from '@/components/BookCover';
 import { TipClient } from '@/components/TipClient';
 import { ArrowRight, Lamp } from '@/components/Icons';
 import { decodeBookRef } from '@/lib/ref';
+import { metaFromKey } from '@/lib/books';
 
 export const metadata: Metadata = {
   title: '确认书目 · 打赏放猎',
@@ -13,8 +14,11 @@ export const metadata: Metadata = {
 
 export default function TipPage({ searchParams }: { searchParams: { ref?: string } }) {
   const refToken = searchParams.ref || '';
-  const book = decodeBookRef(refToken);
-  if (!book) notFound();
+  const refBook = decodeBookRef(refToken);
+  if (!refBook) notFound();
+
+  // ref 为了 URL 长度截断过目录；能按 key 取到完整馆藏记录就用完整的
+  const book = refBook.source === 'catalog' ? metaFromKey(refBook.key) || refBook : refBook;
 
   return (
     <div className="shell pb-24 pt-12 md:pt-16">
@@ -58,9 +62,19 @@ export default function TipPage({ searchParams }: { searchParams: { ref?: string
           </dl>
 
           {book.toc?.length ? (
-            <details className="mt-5 rounded-sm border border-line bg-paper-soft/40 px-4 py-3">
+            <details
+              open
+              className="mt-5 rounded-sm border border-line bg-paper-soft/40 px-4 py-3"
+            >
               <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-[0.2em] text-ink-mute">
                 目录预览 · {book.toc.length} 条
+                <span className="ml-2 normal-case tracking-[0.06em] text-ink-faint">
+                  {book.tocFrom === 'openlibrary'
+                    ? '（Open Library 版本记录）'
+                    : book.tocFrom === 'description'
+                      ? '（出版社简介摘录）'
+                      : '（馆藏样例编排）'}
+                </span>
               </summary>
               <ol className="mt-3 grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
                 {book.toc.map((line, index) => (
@@ -75,8 +89,15 @@ export default function TipPage({ searchParams }: { searchParams: { ref?: string
             </details>
           ) : null}
 
+          {book.firstLine ? (
+            <p className="mt-4 border-l-2 border-brass/30 pl-3 text-[12.5px] leading-[1.9] text-ink-mute">
+              <span className="field-key mr-2">开头一句</span>
+              「{book.firstLine}」
+            </p>
+          ) : null}
+
           <p className="mt-4 text-[12px] leading-[1.9] text-ink-faint">
-            确认无误？往下挑一位伙计。如果这不是你要的版本，回去
+            看完目录再确认：目录对不上，多半是版本不同。如果不是这本，回去
             <Link href="/search" className="mx-1 text-brass-dark underline decoration-brass/40 underline-offset-4">
               重新搜一次
             </Link>

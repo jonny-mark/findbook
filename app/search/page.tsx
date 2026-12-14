@@ -6,7 +6,7 @@ import { ArrowRight, Lamp, Loupe } from '@/components/Icons';
 import { hints, site } from '@/data/site';
 
 export const metadata: Metadata = {
-  title: '委托寻书',
+  title: '开始搜索',
   description: '说出书名、书号或一点线索，先做一次免费的初步搜索；确认之后再打赏放猎。',
 };
 
@@ -17,7 +17,7 @@ export default function SearchPage() {
 
       <div className="shell relative pb-24 pt-12 md:pt-16">
         <div className="flex items-center gap-4">
-          <span className="kicker">Commission · 委托寻书</span>
+          <span className="kicker">Commission · 开始搜索</span>
           <span className="h-px w-12 bg-line-strong" aria-hidden="true" />
           <Lamp className="h-4 w-4 text-brass/70" />
         </div>
@@ -56,12 +56,12 @@ export default function SearchPage() {
             </div>
 
             <Link href="/orders" className="btn btn-ghost w-full">
-              我已经委托过了
+              我已经搜索过了
               <ArrowRight className="h-4 w-4" />
             </Link>
 
             <p className="px-1 text-[11px] leading-[1.85] text-ink-faint">
-              委托即表示你已阅读并同意
+              开始搜索即表示你已阅读并同意
               <Link href={site.legal.disclaimer.href} className="mx-1 text-brass-dark underline underline-offset-4">
                 免责声明
               </Link>

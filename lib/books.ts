@@ -4,6 +4,35 @@ import type { BookMeta, LegalChannel } from './types';
 const TIMEOUT_MS = 6500;
 const CACHE_TTL = 10 * 60 * 1000;
 
+/** 语言代码翻成中文，认不出来的返回 undefined（宁可不显示，也别甩个 heb 给用户） */
+const LANGUAGE_LABELS: Record<string, string> = {
+  eng: '英文',
+  english: '英文',
+  chi: '中文',
+  zho: '中文',
+  chinese: '中文',
+  spa: '西班牙文',
+  fre: '法文',
+  fra: '法文',
+  ger: '德文',
+  deu: '德文',
+  ita: '意大利文',
+  jpn: '日文',
+  rus: '俄文',
+  por: '葡萄牙文',
+  ara: '阿拉伯文',
+  lat: '拉丁文',
+  gre: '希腊文',
+  pol: '波兰文',
+  cze: '捷克文',
+  kor: '韩文',
+};
+
+export function languageLabel(code?: string): string | undefined {
+  if (!code) return undefined;
+  return LANGUAGE_LABELS[code.trim().toLowerCase()];
+}
+
 const cache = new Map<string, { at: number; hits: SearchHit[] }>();
 
 export interface SearchHit {
@@ -49,6 +78,93 @@ export function channelsFor(book: BookMeta): LegalChannel[] {
   return list;
 }
 
+/**
+ * Open Library 的版本记录里有时带 table_of_contents，
+ * 拿它来给外部搜索结果补一份真实目录——比「暂无目录」有用得多。
+ */
+type TocEntry = { title?: string; label?: string } | string;
+
+function normalizeToc(toc: unknown): string[] | undefined {
+  if (!Array.isArray(toc) || toc.length === 0) return undefined;
+  const lines = (toc as TocEntry[])
+    .map((entry) =>
+      typeof entry === 'string'
+        ? entry
+        : [entry.label, entry.title].filter(Boolean).join(' ').trim(),
+    )
+    .filter((line): line is string => Boolean(line && line.length > 1))
+    .slice(0, 18);
+  return lines.length >= 3 ? lines : undefined;
+}
+
+/** 作品的简介与开头一句：国外书目常常只有这两样能帮你确认「就是这本」 */
+async function fetchOpenLibraryWork(workKey?: string): Promise<{
+  summary?: string;
+  firstLine?: string;
+  subjects?: string[];
+} | null> {
+  if (!workKey || !/^[A-Za-z0-9]+$/.test(workKey)) return null;
+  const json = (await getJson(`https://openlibrary.org/works/${workKey}.json`)) as {
+    description?: string | { value?: string };
+    first_sentence?: string | { value?: string };
+    subjects?: string[];
+  } | null;
+  if (!json) return null;
+  const pick = (value?: string | { value?: string }): string | undefined =>
+    typeof value === 'string' ? value : value?.value;
+  const description = pick(json.description)?.replace(/<[^>]+>/g, '').trim();
+  return {
+    summary: description ? description.slice(0, 400) : undefined,
+    firstLine: pick(json.first_sentence)?.trim().slice(0, 160),
+    subjects: json.subjects?.slice(0, 4),
+  };
+}
+
+/**
+ * 目录来源优先级：
+ *   1. ISBN 对应的版本记录里的 table_of_contents
+ *   2. 该作品任一版本的 table_of_contents（版本记录接口）
+ * 都拿不到才返回 undefined，让界面如实说「暂无目录」。
+ */
+async function fetchOpenLibraryToc(
+  isbn?: string,
+  workKey?: string,
+): Promise<string[] | undefined> {
+  const clean = (isbn || '').replace(/[^0-9Xx]/g, '');
+  if (clean.length >= 10) {
+    const edition = (await getJson(`https://openlibrary.org/isbn/${clean}.json`)) as {
+      table_of_contents?: unknown;
+    } | null;
+    const fromIsbn = normalizeToc(edition?.table_of_contents);
+    if (fromIsbn) return fromIsbn;
+  }
+
+  if (workKey && /^[A-Za-z0-9]+$/.test(workKey)) {
+    const editions = (await getJson(
+      `https://openlibrary.org/works/${workKey}/editions.json?limit=8`,
+    )) as { entries?: { table_of_contents?: unknown }[] } | null;
+    for (const entry of editions?.entries || []) {
+      const fromEdition = normalizeToc(entry.table_of_contents);
+      if (fromEdition) return fromEdition;
+    }
+  }
+
+  return undefined;
+}
+
+const TOC_LINE =
+  /^(第[一二三四五六七八九十百零〇0-9]+[章节篇卷部回讲]|Part\s+[IVXLC0-9]+|Chapter\s+[0-9IVXLC]+|[0-9]{1,2}[.、]\s*\S|前言|序言|序$|导论|引言|楔子|尾声|后记|附录|目录)/;
+
+/** 出版社简介里经常抄着目录，能认出几条就先给用户看几条 */
+function tocFromDescription(description?: string): string[] | undefined {
+  if (!description) return undefined;
+  const lines = description
+    .split(/\r?\n|；|;/)
+    .map((line) => line.replace(/^[\s·•\-*>]+/, '').trim())
+    .filter((line) => line.length > 1 && line.length < 40 && TOC_LINE.test(line));
+  return lines.length >= 4 ? lines.slice(0, 16) : undefined;
+}
+
 function catalogToMeta(book: CatalogBook): BookMeta {
   return {
     key: `catalog:${book.id}`,
@@ -62,6 +178,7 @@ function catalogToMeta(book: CatalogBook): BookMeta {
     language: book.language,
     categories: book.categories,
     toc: book.toc,
+    tocFrom: 'catalog',
     summary: book.summary,
     source: 'catalog',
     sourceUrl: `https://openlibrary.org/search?q=${encodeURIComponent(book.title)}`,
@@ -140,7 +257,7 @@ async function searchGoogle(query: string): Promise<SearchHit[]> {
         year: v.publishedDate?.slice(0, 4),
         isbn,
         pages: v.pageCount,
-        language: v.language,
+        language: languageLabel(v.language),
         categories: v.categories?.slice(0, 3) || [],
         coverUrl: cover || undefined,
         summary: v.description ? v.description.replace(/<[^>]+>/g, '').slice(0, 400) : undefined,
@@ -189,7 +306,7 @@ async function searchOpenLibrary(query: string): Promise<SearchHit[]> {
         year: doc.first_publish_year ? String(doc.first_publish_year) : undefined,
         isbn: doc.isbn?.[0],
         pages: doc.number_of_pages_median,
-        language: doc.language?.[0],
+        language: languageLabel(doc.language?.[0]),
         categories: doc.subject?.slice(0, 3) || [],
         coverUrl: cover,
         source: 'openlibrary',
@@ -238,7 +355,49 @@ export async function searchBooks(query: string): Promise<SearchHit[]> {
 
   const [google, openlibrary] = await Promise.all([searchGoogle(q), searchOpenLibrary(q)]);
 
-  const hits = dedupe([...localHits, ...google, ...openlibrary]).slice(0, 12);
+  let hits = dedupe([...localHits, ...google, ...openlibrary]).slice(0, 12);
+
+  // 前几条缺目录的，尽量补一份：先 Open Library 版本记录，再退回简介里的章节行
+  const needToc = hits.filter((hit) => !hit.book.toc?.length).slice(0, 4);
+  if (needToc.length) {
+    const enriched = await Promise.all(
+      needToc.map(async (hit) => {
+        const workKey = hit.book.key.startsWith('openlibrary:')
+          ? hit.book.key.split(':')[1]
+          : undefined;
+        const fromEdition = await fetchOpenLibraryToc(hit.book.isbn, workKey);
+
+        // 国外书目往往没有 table_of_contents，但有简介和开头一句，一样能帮用户确认
+        let enrichedBook = hit.book;
+        if (hit.book.source === 'openlibrary' && !hit.book.summary) {
+          const work = await fetchOpenLibraryWork(workKey);
+          if (work) {
+            enrichedBook = {
+              ...hit.book,
+              summary: work.summary || hit.book.summary,
+              firstLine: work.firstLine || hit.book.firstLine,
+              categories:
+                hit.book.categories?.length || !work.subjects?.length
+                  ? hit.book.categories
+                  : work.subjects,
+            };
+          }
+        }
+
+        if (fromEdition) {
+          return { ...hit, book: { ...enrichedBook, toc: fromEdition, tocFrom: 'openlibrary' as const } };
+        }
+        const fromDesc = tocFromDescription(enrichedBook.summary);
+        if (fromDesc) {
+          return { ...hit, book: { ...enrichedBook, toc: fromDesc, tocFrom: 'description' as const } };
+        }
+        return { ...hit, book: enrichedBook };
+      }),
+    );
+    const byKey = new Map(enriched.map((hit) => [hit.book.key, hit]));
+    hits = hits.map((hit) => byKey.get(hit.book.key) || hit);
+  }
+
   cache.set(q, { at: Date.now(), hits });
   return hits;
 }

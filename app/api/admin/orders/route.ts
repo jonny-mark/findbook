@@ -5,7 +5,7 @@ import { animalById } from '@/lib/animals';
 
 export const dynamic = 'force-dynamic';
 
-/** 打赏页数据：全部委托 + 状态/时间/关键词筛选 */
+/** 打赏页数据：全部搜索记录 + 状态/时间/关键词筛选 */
 export async function GET(req: Request) {
   if (!isAdminRequest(req)) return fail('未登录', 401);
 

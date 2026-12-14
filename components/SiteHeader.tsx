@@ -73,7 +73,7 @@ export function SiteHeader() {
             猎户在
           </span>
           <Link href="/search" className="btn btn-primary !px-5 !py-2.5 !text-[13px]">
-            委托寻书
+            说出我要找的书
           </Link>
         </div>
 
@@ -115,7 +115,7 @@ export function SiteHeader() {
             </Link>
           ))}
           <Link href="/search" className="btn btn-primary mt-4 mb-2">
-            委托寻书
+            说出我要找的书
           </Link>
         </div>
       </div>

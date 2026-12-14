@@ -3,7 +3,7 @@ import path from 'node:path';
 
 /**
  * 通用小文档存储（支付配置、售后会话索引等）。
- * 与订单存储同源：ORDER_STORE = file | upstash | cloudbase | memory
+ * 与搜索记录存储同源：ORDER_STORE = file | upstash | cloudbase | memory
  */
 export interface DocStore {
   readonly kind: string;

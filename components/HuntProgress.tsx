@@ -67,7 +67,7 @@ export function HuntProgress({
   );
 }
 
-/** 列表页：有正在搜的委托时，定时让服务端重新结算一次 */
+/** 列表页：有正在搜的搜索时，定时让服务端重新结算一次 */
 export function OrdersAutoRefresh({ active }: { active: boolean }) {
   const router = useRouter();
   useEffect(() => {

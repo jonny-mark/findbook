@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(_req: Request, { params }: { params: { no: string } }) {
   const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
   const order = await findOrder(orderNo);
-  if (!order) return fail('找不到这笔委托', 404);
+  if (!order) return fail('找不到这条搜索记录', 404);
   return json({ status: order.status, paidAt: order.payment?.paidAt || null }, {
     headers: { 'cache-control': 'no-store' },
   });

@@ -6,7 +6,7 @@ import { StoreError, type OrderStore } from './types';
  * 需要的环境变量：
  *   UPSTASH_REDIS_REST_URL
  *   UPSTASH_REDIS_REST_TOKEN
- * 免费额度足够一天几百个订单。
+ * 免费额度足够一天几百个搜索记录。
  */
 export class UpstashStore implements OrderStore {
   readonly kind = 'upstash';

@@ -68,7 +68,7 @@ export default function HomePage() {
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link href="/orders" className="btn btn-ghost">
-                  我的订单
+                  我的搜索记录
                 </Link>
               </div>
 

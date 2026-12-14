@@ -22,9 +22,9 @@ export async function POST(req: Request, { params }: { params: { no: string } })
 
   const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
   const order = await findOrder(orderNo);
-  if (!order) return fail('找不到这笔委托', 404);
+  if (!order) return fail('找不到这条搜索记录', 404);
   if (order.status !== 'awaiting_tip') {
-    return fail('这笔委托已经打过赏了', 409, { status: order.status });
+    return fail('这条搜索记录已经打过赏了', 409, { status: order.status });
   }
 
   const body = await readBody(req);

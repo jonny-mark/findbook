@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 
-/** 订单号：FB-XXXX-XXXX-XXXX（去掉了容易混淆的 0/O/1/I） */
+/** 搜索编号：FB-XXXX-XXXX-XXXX（去掉了容易混淆的 0/O/1/I） */
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 export function newOrderNo(): string {

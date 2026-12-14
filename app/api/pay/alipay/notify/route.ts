@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     return text('success');
   } catch (error) {
     if (error instanceof OrderError) {
-      console.warn('[alipay] 订单状态异常', error.message);
+      console.warn('[alipay] 搜索状态异常', error.message);
       return text('success');
     }
     console.error('[alipay] 处理通知失败', error);

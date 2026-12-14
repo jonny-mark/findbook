@@ -17,7 +17,7 @@ export default function NotFound() {
           回书阁
         </Link>
         <Link href="/find" className="btn btn-ghost">
-          委托寻书
+          开始搜索
         </Link>
       </div>
     </div>

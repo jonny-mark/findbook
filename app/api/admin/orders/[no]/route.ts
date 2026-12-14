@@ -13,7 +13,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 /**
- * 后台对单笔委托的操作：
+ * 后台对单笔搜索的操作：
  *   resolve        立刻结算（把还没到点的搜索提前结束，便于调试与演示）
  *   mark-paid      人工确认收款（收款码场景）
  *   reply          以猎户身份回复售后
@@ -31,7 +31,7 @@ export async function POST(req: Request, { params }: { params: { no: string } })
     switch (action) {
       case 'resolve': {
         const order = await findOrder(orderNo);
-        if (!order) throw new OrderError('找不到这笔委托', 404);
+        if (!order) throw new OrderError('找不到这条搜索记录', 404);
         const forced = {
           ...order,
           hunt: order.hunt ? { ...order.hunt, endsAt: new Date(Date.now() - 1000).toISOString() } : order.hunt,
@@ -41,7 +41,7 @@ export async function POST(req: Request, { params }: { params: { no: string } })
       }
       case 'mark-paid': {
         const order = await findOrder(orderNo);
-        if (!order) throw new OrderError('找不到这笔委托', 404);
+        if (!order) throw new OrderError('找不到这条搜索记录', 404);
         const updated = await markOrderPaid(orderNo, { provider: 'manual', amount: order.amount });
         return json({ ok: true, order: updated });
       }

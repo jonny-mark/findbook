@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ANIMALS } from '@/lib/animals';
-import { AnimalTierCard } from './AnimalTier';
+import { AnimalPickerRow } from './AnimalTier';
 import { yuanLabel } from '@/lib/money';
 import { ArrowRight, Check, Info } from './Icons';
 import { site } from '@/data/site';
@@ -47,7 +47,7 @@ export function TipClient({ book, refToken }: { book: BookMeta; refToken: string
         }),
       });
       const data = (await res.json()) as { payUrl?: string; error?: string };
-      if (!res.ok || !data.payUrl) throw new Error(data.error || '创建委托失败');
+      if (!res.ok || !data.payUrl) throw new Error(data.error || '创建搜索失败');
       router.push(data.payUrl);
     } catch (err) {
       setError((err as Error).message);
@@ -68,14 +68,13 @@ export function TipClient({ book, refToken }: { book: BookMeta; refToken: string
             范围越大、鼻子越灵，回来得越快。打赏对应的是搜索本身消耗的算力、网络与时间。
           </p>
 
-          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+          <div className="mt-5 space-y-2.5">
             {ANIMALS.map((profile) => (
-              <AnimalTierCard
+              <AnimalPickerRow
                 key={profile.id}
                 animal={profile}
                 selected={profile.id === animal}
                 onSelect={setAnimal}
-                compact
               />
             ))}
           </div>
@@ -88,7 +87,7 @@ export function TipClient({ book, refToken }: { book: BookMeta; refToken: string
             有什么想先交代的
           </h2>
           <p className="mt-2.5 text-[12.5px] leading-[1.9] text-ink-mute">
-            这句会跟着订单一起送到猎户桌上，放猎之前他会先读一遍。可以不写。
+            这句会跟着搜索记录一起送到猎户桌上，放猎之前他会先读一遍。可以不写。
           </p>
           <textarea
             className="field mt-4"
@@ -214,7 +213,7 @@ export function TipClient({ book, refToken }: { book: BookMeta; refToken: string
             <span className="font-serif-cn text-[42px] font-semibold leading-none tracking-[-0.01em] text-ink">
               {(selected.price / 100).toFixed(2)}
             </span>
-            <span className="text-[12px] text-ink-mute">/ 委托一单</span>
+            <span className="text-[12px] text-ink-mute">/ 每次搜索</span>
           </div>
 
           <dl className="mt-6 space-y-2.5 border-t border-line pt-5 text-[12.5px]">
@@ -247,7 +246,7 @@ export function TipClient({ book, refToken }: { book: BookMeta; refToken: string
           </ul>
 
           <button type="submit" disabled={busy} className="btn btn-primary mt-6 w-full !py-4">
-            {busy ? '正在生成委托…' : `打赏 ${yuanLabel(selected.price)} 并放猎`}
+            {busy ? '正在生成搜索…' : `打赏 ${yuanLabel(selected.price)} 并放猎`}
             {!busy ? <ArrowRight className="h-4 w-4" /> : null}
           </button>
 

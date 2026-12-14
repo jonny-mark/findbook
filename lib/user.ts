@@ -5,7 +5,7 @@ export const USER_COOKIE = 'ls_reader';
 
 /**
  * 匿名读者身份：不登录、不收集手机号，只用一个 cookie 记住「还是你」。
- * 由 middleware 在第一次访问时写入，之后「我的订单」「历史搜索」都靠它。
+ * 由 middleware 在第一次访问时写入，之后「我的搜索记录」「历史搜索」都靠它。
  */
 export function newUserId(): string {
   return `r_${randomUUID().replace(/-/g, '')}`;

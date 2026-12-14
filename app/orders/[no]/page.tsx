@@ -19,7 +19,7 @@ import { STATUS_LABEL, TIMELINE_LABEL } from '@/lib/status';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: '委托详情',
+  title: '搜索详情',
   robots: { index: false, follow: false },
 };
 
@@ -39,7 +39,7 @@ export default async function OrderDetailPage({ params }: { params: { no: string
     <div className="shell pb-24 pt-12 md:pt-16">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <span className="kicker">Order · 委托详情</span>
+          <span className="kicker">Record · 搜索详情</span>
           <span className="h-px w-10 bg-line-strong" aria-hidden="true" />
           <Lamp className="h-4 w-4 text-brass/70" />
         </div>
@@ -271,12 +271,12 @@ export default async function OrderDetailPage({ params }: { params: { no: string
           <div className="flex items-start gap-2.5 rounded-sm border border-dashed border-line-strong/70 bg-paper-soft/30 px-5 py-4">
             <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-ink-faint" />
             <p className="text-[11.5px] leading-[1.85] text-ink-faint">
-              订单号就是钥匙，别公开分享。有任何问题：先看售后沟通，再直接写邮件给猎户。
+              搜索编号就是钥匙，别公开分享。有任何问题：先看售后沟通，再直接写邮件给猎户。
             </p>
           </div>
 
           <Link href="/orders" className="btn btn-ghost w-full">
-            回到我的订单
+            回到我的搜索记录
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

@@ -151,6 +151,12 @@ export function buildDossierHtml(order: Order): string {
 
   ${book.summary ? `<h2>这本书大概是这样</h2><p style="font-size:13.5px;color:#4a4237">${esc(book.summary)}</p>` : ''}
 
+  ${
+    book.firstLine
+      ? `<h2>开头一句</h2><blockquote style="margin:0;border-left:2px solid #d8c39a;padding:6px 16px;color:#4a4237;font-size:13.5px">${esc(book.firstLine)}</blockquote>`
+      : ''
+  }
+
   ${toc ? `<h2>目录预览</h2><ol>${toc}</ol>` : ''}
 
   <h2>合法获取渠道</h2>
@@ -160,11 +166,11 @@ export function buildDossierHtml(order: Order): string {
     ${esc(animal.name)} 跑了 ${animal.rangeKm} 公里，把这摞信息叼回来了。<br>
     ${esc(HUNTER.motto)}<br><br>
     这份档案不包含任何书籍文件，只包含书目信息与可以自行前往的渠道。
-    如果它不是你想要的，可以在订单页申请售后；如果猎物落空，赏金原路退回。
+    如果它不是你想要的，可以在记录页申请售后；如果猎物落空，赏金原路退回。
   </blockquote>
 
   <footer>
-    <div class="stamp">ORDER ${esc(order.orderNo)}</div><br>
+    <div class="stamp">RECORD ${esc(order.orderNo)}</div><br>
     交付物：书目信息与合法获取渠道 · 打赏金额 ${yuanLabel(order.amount)} · 生成于 ${esc(now)}<br>
     下载链接有效期 ${DOWNLOAD_HOURS} 小时，文件在服务器保留 ${RETENTION_DAYS} 天后自动清理。<br>
     售后入口：${esc(absoluteUrl(`/orders/${order.orderNo}`))}

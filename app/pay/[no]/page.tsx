@@ -40,18 +40,18 @@ export default async function PayPage({ params }: { params: { no: string } }) {
       </div>
 
       <h1 className="display mt-6 text-[clamp(1.7rem,1.3rem+1.6vw,2.4rem)] text-ink">
-        {pending ? '打赏到账，猎户就出门' : '这笔委托已经处理过了'}
+        {pending ? '打赏到账，猎户就出门' : '这条搜索记录已经处理过了'}
       </h1>
       <p className="lede mt-4 max-w-[38rem]">
         {pending
-          ? '打赏之后动物立刻出发。订单号请留好——回来之后凭它下载猎物、申请售后。'
-          : '可以在订单页看它跑到哪儿了。'}
+          ? '打赏之后动物立刻出发。搜索编号请留好——回来之后凭它下载猎物、申请售后。'
+          : '可以在记录页看它跑到哪儿了。'}
       </p>
 
       <div className="mt-11 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
         <div className="space-y-5">
           <div className="catalog rounded-sm px-6 pb-7 pt-7 md:px-7">
-            <div className="field-key">委托内容</div>
+            <div className="field-key">搜索内容</div>
             <div className="mt-4 flex gap-5">
               <div className="w-[84px] shrink-0">
                 <BookCover book={order.book} compact />
@@ -111,7 +111,7 @@ export default async function PayPage({ params }: { params: { no: string } }) {
 
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-sm border border-line bg-paper-soft/50 px-5 py-4">
             <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-faint">
-              订单号 · 请留好
+              搜索编号 · 请留好
             </span>
             <span className="select-all font-mono text-[13px] tracking-[0.12em] text-ink">
               {order.orderNo}
@@ -130,12 +130,12 @@ export default async function PayPage({ params }: { params: { no: string } }) {
             />
           ) : (
             <div className="catalog rounded-sm px-7 py-8">
-              <div className="field-key">订单状态</div>
+              <div className="field-key">搜索状态</div>
               <div className="mt-3">
                 <StatusPill status={order.status} />
               </div>
               <p className="mt-4 text-[13px] leading-[1.9] text-ink-mute">
-                这笔委托已经打过赏，不需要重复支付。
+                这条搜索记录已经打过赏，不需要重复支付。
               </p>
               <Link href={`/orders/${order.orderNo}`} className="btn btn-primary mt-6 w-full">
                 看看它跑到哪儿了

@@ -12,7 +12,7 @@ export async function POST(_req: Request, { params }: { params: { no: string } }
 
   const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
   const order = await findOrder(orderNo);
-  if (!order) return fail('找不到这笔委托', 404);
+  if (!order) return fail('找不到这条搜索记录', 404);
 
   const updated = await markOrderPaid(orderNo, {
     provider: 'demo',

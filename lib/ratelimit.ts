@@ -1,5 +1,5 @@
 /**
- * 极简内存限流（单实例）。用于挡住刷单与撞订单号：
+ * 极简内存限流（单实例）。用于挡住刷单与撞搜索编号：
  * 单实例够用；多实例部署请换成 Upstash 的 INCR + EXPIRE。
  */
 type Bucket = { count: number; resetAt: number };

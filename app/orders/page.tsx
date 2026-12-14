@@ -14,8 +14,8 @@ import type { Order } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: '我的订单',
-  description: '近三个月的委托、动物搜索状态与下载入口。',
+  title: '我的搜索记录',
+  description: '近三个月的搜索、动物搜索状态与下载入口。',
 };
 
 const THREE_MONTHS_LABEL = '仅展示近三个月的记录';
@@ -33,7 +33,7 @@ export default async function OrdersPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <span className="kicker">My orders · 我的订单</span>
+          <span className="kicker">Search records · 我的搜索记录</span>
           <span className="h-px w-10 bg-line-strong" aria-hidden="true" />
           <Lamp className="h-4 w-4 text-brass/70" />
         </div>
@@ -43,7 +43,7 @@ export default async function OrdersPage() {
       </div>
 
       <h1 className="display mt-6 text-[clamp(1.8rem,1.35rem+1.8vw,2.5rem)] text-ink">
-        {orders.length ? '你的委托都在这儿' : '还没有委托'}
+        {orders.length ? '你的搜索都在这儿' : '还没有搜索'}
       </h1>
       <p className="lede mt-4 max-w-[38rem]">
         {orders.length
@@ -78,7 +78,7 @@ export default async function OrdersPage() {
               书名、书号、作者，或者只是一句记忆里的描述。初步搜索免费，看到书再决定。
             </p>
             <Link href="/search" className="btn btn-primary mt-5 w-full">
-              委托寻书
+              开始搜索
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -86,9 +86,9 @@ export default async function OrdersPage() {
             <Bookmark className="h-6 w-6 text-ink-faint" />
             <h2 className="mt-5 font-serif-cn text-[17px] font-semibold text-ink">换过浏览器？</h2>
             <p className="mt-2.5 text-[12.5px] leading-[1.9] text-ink-mute">
-              订单绑在这台浏览器上。换了设备就看不到了，好在订单号本身能当钥匙——
+              搜索记录绑在这台浏览器上。换了设备就看不到了，好在搜索编号本身能当钥匙——
               直接打开
-              <span className="mx-1 font-mono text-[11px] text-ink-soft">/orders/订单号</span>
+              <span className="mx-1 font-mono text-[11px] text-ink-soft">/orders/搜索编号</span>
               也能进来。
             </p>
           </div>
@@ -194,7 +194,7 @@ export default async function OrdersPage() {
         <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-ink-faint" />
         <p className="text-[11.5px] leading-[1.85] text-ink-faint">
           我们只用一枚匿名 cookie 记住「还是你」，不收集手机号、不建画像。所以换浏览器或清缓存后就看不到列表了，
-          订单号仍可单独打开对应页面。
+          搜索编号仍可单独打开对应页面。
         </p>
       </div>
     </div>

@@ -8,7 +8,7 @@ export type AnimalId = 'spaniel' | 'rattlesnake' | 'cheetah';
 export type PayProvider = 'alipay' | 'wechat' | 'demo' | 'manual';
 
 /**
- * 订单状态。文案完全按业务方要求：
+ * 搜索状态。文案完全按业务方要求：
  *  searching  → 搜索中
  *  delivered  → 已叼着猎物回归
  *  gave_up    → 放弃搜索
@@ -49,6 +49,10 @@ export interface BookMeta {
   categories: string[];
   coverUrl?: string;
   toc?: string[];
+  /** 目录从哪儿来的，界面上要如实标注 */
+  tocFrom?: 'catalog' | 'openlibrary' | 'description';
+  /** 开头一句／第一句原文，用来核对是不是同一本 */
+  firstLine?: string;
   summary?: string;
   source: 'catalog' | 'google' | 'openlibrary';
   sourceUrl?: string;
@@ -121,7 +125,7 @@ export interface RefundRecord {
 
 export interface Order {
   orderNo: string;
-  /** 浏览器匿名身份（cookie），用于「我的订单」与历史记录 */
+  /** 浏览器匿名身份（cookie），用于「我的搜索记录」与历史记录 */
   userId: string;
   createdAt: string;
   updatedAt: string;

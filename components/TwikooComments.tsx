@@ -69,7 +69,7 @@ export function TwikooComments() {
         <p className="mt-2 max-w-[34rem] text-[13px] leading-[1.95] text-ink-mute">
           在那之前，想找书可以直接{' '}
           <a href="/find" className="text-brass-dark underline decoration-brass/40 underline-offset-4">
-            填一张委托单
+            填一张搜索记录
           </a>
           ，或者发邮件到 {site.contact.email}。
         </p>

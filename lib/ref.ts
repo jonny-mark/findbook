@@ -3,7 +3,7 @@ import type { BookMeta } from './types';
 
 /**
  * 「初步搜索确认的那本书」通过 URL 传给打赏页。
- * 用 HMAC 签名，防止用户手改 URL 把一个 2.99 的委托改成别的书/别的价格。
+ * 用 HMAC 签名，防止用户手改 URL 把一个 2.99 的搜索改成别的书/别的价格。
  */
 function secret(): string {
   return (

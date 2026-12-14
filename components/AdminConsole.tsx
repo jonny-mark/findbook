@@ -276,7 +276,7 @@ export function AdminConsole() {
           {counts ? (
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
               {[
-                { label: '全部委托', value: String(counts.total) },
+                { label: '全部搜索记录', value: String(counts.total) },
                 { label: '待打赏', value: String(counts.awaiting) },
                 { label: '搜索中', value: String(counts.searching) },
                 { label: '已叼回', value: String(counts.delivered) },
@@ -314,7 +314,7 @@ export function AdminConsole() {
                 <Loupe className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-faint" />
                 <input
                   className="field !py-2 !pl-9 !text-[12px]"
-                  placeholder="订单号 / 书名 / 联系方式"
+                  placeholder="搜索编号 / 书名 / 联系方式"
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
                   onKeyDown={(e) => {
@@ -343,7 +343,7 @@ export function AdminConsole() {
           <div className="mt-5 space-y-4">
             {orders.length === 0 && !loading ? (
               <div className="rounded-sm border border-dashed border-line-strong/70 px-6 py-12 text-center">
-                <p className="font-serif-cn text-[14px] text-ink-mute">这个条件下没有委托。</p>
+                <p className="font-serif-cn text-[14px] text-ink-mute">这个条件下没有搜索。</p>
               </div>
             ) : null}
 
@@ -515,7 +515,7 @@ export function AdminConsole() {
           <div className="flex items-start gap-2.5 rounded-sm border border-dashed border-line-strong/70 px-4 py-3.5">
             <Info className="mt-[2px] h-3.5 w-3.5 shrink-0 text-ink-faint" />
             <p className="text-[11.5px] leading-[1.85] text-ink-faint">
-              这里只列走过售后的委托。回复会立刻出现在买家的售后沟通页；退款只改状态与账目，
+              这里只列走过售后的搜索。回复会立刻出现在买家的售后沟通页；退款只改状态与账目，
               真金白银请在支付宝/微信商户后台手动退回。
             </p>
           </div>
