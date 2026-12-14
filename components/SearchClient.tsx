@@ -263,7 +263,7 @@ export function SearchClient() {
                     </div>
                   </div>
 
-                  {/* 目录：默认就摊开前四条，方便当场核对 */}
+                  {/* 目录：默认摊开前四条，展开入口放在目录页正下方——那儿才是眼睛停的地方 */}
                   {toc.length ? (
                     <div className="mt-4 border-t border-line/70 pt-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -273,16 +273,11 @@ export function SearchClient() {
                             {TOC_SOURCE_LABEL[book.tocFrom || 'catalog'] || ''}
                           </span>
                         </span>
-                        {toc.length > 4 ? (
-                          <button
-                            type="button"
-                            onClick={() => setOpenToc(tocOpen ? null : book.key)}
-                            className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-faint transition-colors hover:text-brass-dark"
-                          >
-                            {tocOpen ? '收起目录' : `展开全部 ${toc.length} 条`}
-                          </button>
-                        ) : null}
+                        <span className="font-mono text-[10px] tracking-[0.14em] text-ink-faint">
+                          {tocOpen ? `全 ${toc.length} 条` : `前 4 / ${toc.length} 条`}
+                        </span>
                       </div>
+
                       <div className="mt-2.5">
                         <TocFacsimile
                           book={book}
@@ -290,10 +285,17 @@ export function SearchClient() {
                           columns={shown.length > 8 ? 2 : 1}
                         />
                       </div>
-                      {!tocOpen && toc.length > 4 ? (
-                        <p className="mt-2 text-[11px] text-ink-faint">
-                          还有 {toc.length - 4} 条，点「展开全部」看完再核对。
-                        </p>
+
+                      {toc.length > 4 ? (
+                        <button
+                          type="button"
+                          onClick={() => setOpenToc(tocOpen ? null : book.key)}
+                          aria-expanded={tocOpen}
+                          className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-sm border border-dashed border-line-strong/80 bg-paper-soft/40 py-2.5 text-[12px] tracking-[0.06em] text-ink-mute transition-colors duration-300 hover:border-brass/60 hover:text-brass-dark"
+                        >
+                          {tocOpen ? '收起目录' : `展开剩余 ${toc.length - 4} 条目录`}
+                          <span className="font-mono text-[11px]">{tocOpen ? '↑' : '↓'}</span>
+                        </button>
                       ) : null}
                     </div>
                   ) : (
