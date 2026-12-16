@@ -438,3 +438,4 @@ Dockerfile  docker-compose.yml    CloudBase / 容器部署
 - 限流是单实例内存版，多实例下会被绕过
 - 售后消息内嵌在搜索记录里，量大时建议拆成独立集合
 - 退款不自动调用支付宝／微信退款接口（需要商户 API v3 的证书与权限），只在后台记账
+# findbook
