@@ -6,12 +6,13 @@ import { userIdFromRequest } from '@/lib/user';
 export const dynamic = 'force-dynamic';
 
 /** 搜索还没结束 → 放弃搜索，赏金原路退回 */
-export async function POST(req: Request, { params }: { params: { no: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ no: string }> }) {
   const userId = userIdFromRequest(req);
   try {
     const body = await readBody(req);
+    const { no } = await params;
     const order = await giveUpSearch(
-      normalizeOrderNo(decodeURIComponent(params.no)),
+      normalizeOrderNo(decodeURIComponent(no)),
       String(body.reason || ''),
     );
     if (order.userId !== userId) {

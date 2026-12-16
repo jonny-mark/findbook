@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-export default function AdminPage() {
-  const authed = isAdmin();
+export default async function AdminPage() {
+  const authed = await isAdmin();
 
   return (
     <div className="shell pb-24 pt-12 md:pt-16">

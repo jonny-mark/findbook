@@ -12,8 +12,8 @@ export function newUserId(): string {
 }
 
 /** 服务端组件里读 */
-export function currentUserId(): string {
-  const value = cookies().get(USER_COOKIE)?.value;
+export async function currentUserId(): Promise<string> {
+  const value = (await cookies()).get(USER_COOKIE)?.value;
   return value || '';
 }
 

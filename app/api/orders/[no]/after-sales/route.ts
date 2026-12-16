@@ -6,11 +6,12 @@ import { userIdFromRequest } from '@/lib/user';
 export const dynamic = 'force-dynamic';
 
 /** 已交付后申请售后 → 状态变「猎户审核中」 */
-export async function POST(req: Request, { params }: { params: { no: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ no: string }> }) {
   const userId = userIdFromRequest(req);
   try {
     const body = await readBody(req);
-    const order = await openAfterSales(normalizeOrderNo(decodeURIComponent(params.no)), {
+    const { no } = await params;
+    const order = await openAfterSales(normalizeOrderNo(decodeURIComponent(no)), {
       reason: String(body.reason || ''),
       wechat: body.wechat ? String(body.wechat) : undefined,
       userId,
@@ -24,11 +25,12 @@ export async function POST(req: Request, { params }: { params: { no: string } })
 }
 
 /** 售后会话里追加一条留言（买家侧） */
-export async function PUT(req: Request, { params }: { params: { no: string } }) {
+export async function PUT(req: Request, { params }: { params: Promise<{ no: string }> }) {
   const userId = userIdFromRequest(req);
   try {
     const body = await readBody(req);
-    const order = await addAfterSalesMessage(normalizeOrderNo(decodeURIComponent(params.no)), {
+    const { no } = await params;
+    const order = await addAfterSalesMessage(normalizeOrderNo(decodeURIComponent(no)), {
       role: 'user',
       text: String(body.text || ''),
       wechat: body.wechat ? String(body.wechat) : undefined,

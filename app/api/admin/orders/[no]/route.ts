@@ -20,10 +20,11 @@ export const dynamic = 'force-dynamic';
  *   refund         售后成立：斥责动物并归还赏金
  *   reject         驳回售后
  */
-export async function POST(req: Request, { params }: { params: { no: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ no: string }> }) {
   if (!isAdminRequest(req)) return fail('未登录', 401);
 
-  const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
+  const { no } = await params;
+  const orderNo = normalizeOrderNo(decodeURIComponent(no));
   const body = await readBody(req);
   const action = String(body.action || '');
 

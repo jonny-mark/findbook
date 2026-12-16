@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 const THREE_MONTHS_LABEL = '仅展示近三个月的记录';
 
 export default async function OrdersPage() {
-  const userId = currentUserId();
+  const userId = await currentUserId();
   const raw = userId ? await listUserOrders(userId, 3) : [];
   const orders: Order[] = await Promise.all(raw.map((order) => resolveHunt(order)));
   const searched = await getSearchHistory(userId);

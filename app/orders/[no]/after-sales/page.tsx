@@ -17,8 +17,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AfterSalesPage({ params }: { params: { no: string } }) {
-  const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
+export default async function AfterSalesPage({ params }: { params: Promise<{ no: string }> }) {
+  const { no } = await params;
+  const orderNo = normalizeOrderNo(decodeURIComponent(no));
   const order = await loadOrderResolved(orderNo);
   if (!order) notFound();
   if (!order.afterSales) {

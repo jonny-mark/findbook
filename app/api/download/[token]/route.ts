@@ -11,8 +11,9 @@ export const maxDuration = 60;
  * 猎物下载：签名令牌 + 24 小时有效期。
  * 令牌里带搜索编号和到期时间，服务端再核一遍搜索状态，链接无法被猜到或续命。
  */
-export async function GET(_req: Request, { params }: { params: { token: string } }) {
-  const token = decodeURIComponent(params.token);
+export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
+  const { token: rawToken } = await params;
+  const token = decodeURIComponent(rawToken);
   const parsed = verifyDownloadToken(token);
   if (!parsed) return text('这个下载链接无效。', 403);
 

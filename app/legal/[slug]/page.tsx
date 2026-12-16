@@ -10,8 +10,9 @@ export function generateStaticParams() {
   return legalDocs.map((doc) => ({ slug: doc.slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const doc = DOCS[params.slug as keyof typeof DOCS];
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const doc = DOCS[slug as keyof typeof DOCS];
   if (!doc) return { title: '条款' };
   return {
     title: doc.title,
@@ -38,11 +39,12 @@ function Block({ block }: { block: LegalBlock }) {
   return <p className="mt-3 text-[13.5px] leading-[2] text-ink-soft">{block.text}</p>;
 }
 
-export default function LegalPage({ params }: { params: { slug: string } }) {
-  const doc = DOCS[params.slug as keyof typeof DOCS];
+export default async function LegalPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const doc = DOCS[slug as keyof typeof DOCS];
   if (!doc) notFound();
 
-  const other = params.slug === 'disclaimer' ? termsDoc : disclaimerDoc;
+  const other = slug === 'disclaimer' ? termsDoc : disclaimerDoc;
 
   return (
     <div className="relative">

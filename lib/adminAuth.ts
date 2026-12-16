@@ -76,8 +76,9 @@ export function checkPassword(input: { username?: string; password?: string }): 
 }
 
 /** 服务端组件 / 路由处理器：读 cookie */
-export function isAdmin(): boolean {
-  return Boolean(verifySession(cookies().get(ADMIN_COOKIE)?.value));
+export async function isAdmin(): Promise<boolean> {
+  const cookieStore = await cookies();
+  return Boolean(verifySession(cookieStore.get(ADMIN_COOKIE)?.value));
 }
 
 export function isAdminRequest(req: Request): boolean {

@@ -17,12 +17,13 @@ export const maxDuration = 60;
  *   { mode: 'wechat', qr, codeUrl }  微信 Native 扫码
  *   { mode: 'demo' }                 演示沙箱
  */
-export async function POST(req: Request, { params }: { params: { no: string } }) {
+export async function POST(req: Request, { params }: { params: Promise<{ no: string }> }) {
   const ip = clientIp(req);
   const limit = rateLimit(`pay:${ip}`, 30, 10 * 60 * 1000);
   if (!limit.ok) return fail('操作太频繁了，稍后再试', 429);
 
-  const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
+  const { no } = await params;
+  const orderNo = normalizeOrderNo(decodeURIComponent(no));
   const order = await findOrder(orderNo);
   if (!order) return fail('找不到这条搜索记录', 404);
   if (order.status !== 'awaiting_tip') {

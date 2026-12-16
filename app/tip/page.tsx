@@ -14,8 +14,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function TipPage({ searchParams }: { searchParams: { ref?: string } }) {
-  const refToken = searchParams.ref || '';
+export default async function TipPage({ searchParams }: { searchParams: Promise<{ ref?: string }> }) {
+  const { ref } = await searchParams;
+  const refToken = ref || '';
   const refBook = decodeBookRef(refToken);
   if (!refBook) notFound();
 

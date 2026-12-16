@@ -19,8 +19,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function PayPage({ params }: { params: { no: string } }) {
-  const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
+export default async function PayPage({ params }: { params: Promise<{ no: string }> }) {
+  const { no } = await params;
+  const orderNo = normalizeOrderNo(decodeURIComponent(no));
   const order = await findOrder(orderNo);
   if (!order) notFound();
 

@@ -8,8 +8,9 @@ import { queryOrder } from '@/lib/pay/wechat';
 export const dynamic = 'force-dynamic';
 
 /** 从支付渠道跳回来时主动核对一次，异步通知慢几秒也不至于卡在「待打赏」 */
-export async function POST(_req: Request, { params }: { params: { no: string } }) {
-  const orderNo = normalizeOrderNo(decodeURIComponent(params.no));
+export async function POST(_req: Request, { params }: { params: Promise<{ no: string }> }) {
+  const { no } = await params;
+  const orderNo = normalizeOrderNo(decodeURIComponent(no));
   const order = await findOrder(orderNo);
   if (!order) return fail('找不到这条搜索记录', 404);
   if (order.status !== 'awaiting_tip') return json({ status: order.status });
