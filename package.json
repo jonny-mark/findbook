@@ -4,6 +4,7 @@
   "private": true,
   "description": "灯下寻书 — 一座安静的私人书阁，替你找到想要的那本电子书。",
   "scripts": {
+    "build": "next build",
     "build:cf": "opennextjs-cloudflare build",
     "deploy:cf": "wrangler deploy"
   },
