@@ -5,6 +5,11 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ORDER_STORE": "upstash",
+    "PUBLIC_BASE_URL": "https://findbook.jmsbooks.workers.dev",
+    "DISK_DELIVERY": "off"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

@@ -269,21 +269,24 @@ function isDiskless(): boolean {
  * 第二档是唯一「真的给文件、且合法」的路径；其余书籍一律走档案，不碰盗版源。
  */
 export async function produceDeliverable(order: Order): Promise<DeliverableInfo> {
-  await fs.mkdir(filesDir(), { recursive: true });
+  const diskless = isDiskless();
+  if (!diskless) {
+    await fs.mkdir(filesDir(), { recursive: true });
 
-  const own = await findOwnFile(order);
-  if (own) {
-    const buffer = await fs.readFile(own);
-    const ext = path.extname(own);
-    const fileName = `${order.orderNo}-${randomBytes(3).toString('hex')}${ext}`;
-    await fs.writeFile(path.join(filesDir(), fileName), buffer);
-    return {
-      fileName,
-      bytes: buffer.byteLength,
-      kind: 'own-file',
-      mime: ext === '.epub' ? 'application/epub+zip' : ext === '.pdf' ? 'application/pdf' : 'application/octet-stream',
-      label: '全本文件',
-    };
+    const own = await findOwnFile(order);
+    if (own) {
+      const buffer = await fs.readFile(own);
+      const ext = path.extname(own);
+      const fileName = `${order.orderNo}-${randomBytes(3).toString('hex')}${ext}`;
+      await fs.writeFile(path.join(filesDir(), fileName), buffer);
+      return {
+        fileName,
+        bytes: buffer.byteLength,
+        kind: 'own-file',
+        mime: ext === '.epub' ? 'application/epub+zip' : ext === '.pdf' ? 'application/pdf' : 'application/octet-stream',
+        label: '全本文件',
+      };
+    }
   }
 
   if ((process.env.DISTRIBUTION_MODE || '').toLowerCase() !== 'dossier-only') {
@@ -292,7 +295,7 @@ export async function produceDeliverable(order: Order): Promise<DeliverableInfo>
       if (!file) continue;
       const ext = path.extname(file.fileName) || '.txt';
       const fileName = `${order.orderNo}-${randomBytes(3).toString('hex')}${ext}`;
-      if (!isDiskless()) {
+      if (!diskless) {
         await fs.writeFile(path.join(filesDir(), fileName), file.buffer);
       }
       return {
@@ -308,7 +311,7 @@ export async function produceDeliverable(order: Order): Promise<DeliverableInfo>
 
   const html = buildDossierHtml(order);
   const fileName = `${order.orderNo}-dossier.html`;
-  if (!isDiskless()) {
+  if (!diskless) {
     await fs.writeFile(path.join(filesDir(), fileName), html, 'utf8');
   }
   return {
